@@ -1,8 +1,16 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+
+const site = Astro.site ?? new URL('https://closeable.github.io');
+const profileSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'ProfilePage',
+  mainEntity: { '@id': `${site.origin}/#person` },
+  about: { '@id': `${site.origin}/#person` },
+};
 ---
 
-<BaseLayout title="关于 · 小天的AI作坊" description="关于小天：写了 15 年后端，混过几家互联网公司，现在一边写代码一边做 AI 小游戏。">
+<BaseLayout title="关于 · 小天的AI作坊" description="关于小天：写了 15 年后端，混过几家互联网公司，现在一边写代码一边做 AI 小游戏。" schema={profileSchema}>
   <div class="container">
     <div class="page-head"><h1>关于作坊</h1><p>一点背景，和这间作坊的主人。</p></div>
 

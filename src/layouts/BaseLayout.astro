@@ -22,15 +22,34 @@ const canonical = new URL(Astro.url.pathname, site).href;
 const assetVer = 'v3';
 const ogImage = new URL(`/og-default.png?${assetVer}`, site).href;
 const ogType = Astro.url.pathname.startsWith('/blog/') && Astro.url.pathname !== '/blog/' ? 'article' : 'website';
-// 结构化数据：站点级（文章页的结构化数据由文章模板自行补充）
-const jsonLd = JSON.stringify({
+// 结构化数据：站点 + 作者，两者用 @id 互相关联；文章页的结构化数据由文章模板补充
+const personId = `${site.origin}/#person`;
+const websiteId = `${site.origin}/#website`;
+const jsonLd = {
   '@context': 'https://schema.org',
-  '@type': 'WebSite',
-  name: '小天的AI作坊',
-  url: site.href,
-  description,
-  inLanguage: 'zh-CN',
-});
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      '@id': websiteId,
+      name: '小天的AI作坊',
+      url: site.href,
+      description,
+      inLanguage: 'zh-CN',
+      publisher: { '@id': personId },
+    },
+    {
+      '@type': 'Person',
+      '@id': personId,
+      name: '小天',
+      url: new URL('/about/', site).href,
+      jobTitle: '后端架构师',
+      description: '15 年后端研发与架构经验，写技术手记，也用 AI 做小游戏。',
+      knowsAbout: ['后端架构', '分布式系统', '大模型工程化', 'RAG', 'Java'],
+    },
+  ],
+};
+// 防止 JSON 里的 < 提前闭合 script 标签
+const toLd = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
 ---
 
 <!doctype html>
@@ -59,8 +78,8 @@ const jsonLd = JSON.stringify({
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
 
-    <script type="application/ld+json" set:html={jsonLd} />
-    {schema && <script type="application/ld+json" set:html={JSON.stringify(schema)} />}
+    <script type="application/ld+json" set:html={toLd(jsonLd)} />
+    {schema && <script type="application/ld+json" set:html={toLd(schema)} />}
     <title>{title}</title>
 
     <!--
