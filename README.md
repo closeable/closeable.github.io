@@ -1,4 +1,6 @@
-# sqtds · 技术手记
+# 小天的AI作坊
+
+**线上站点**：https://closeable.github.io —— 技术手记、创业专栏、小游戏、工具与产品都在这里。
 
 基于 Astro 的静态技术博客，支持 Markdown/MDX 文章、分类、标签、归档、全文筛选、目录、暗色模式和 RSS。
 
