@@ -13,6 +13,15 @@ export interface Game {
 //          2) 在下面数组里加一条即可
 export const games: Game[] = [
   {
+    slug: 'survivor',
+    title: '小天幸存者',
+    emoji: '⚔️',
+    desc: '割草生存：怪物从四面涌来，你自动开火，走位躲怪、捡经验球升级。十种强化自由搭配，从单发弱鸟长成满屏弹幕，每 60 秒还有一场 Boss 战。',
+    tag: '割草',
+    aspect: '16 / 9',
+    date: '2026-11-30',
+  },
+  {
     slug: 'gomoku',
     title: '小天五子棋',
     emoji: '⚫',
