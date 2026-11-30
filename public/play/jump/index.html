@@ -189,12 +189,12 @@
 
   // 自适应画布
   function fit() {
-    const maxW = Math.min(window.innerWidth - 24, 880);
-    // 预留 HUD + 底部提示 + 间距的实际高度（约 150px），否则画布会撑出 iframe 被裁切
-    const maxH = window.innerHeight - 150;
+    const maxW = Math.min(window.innerWidth - 12, W);
+    // HUD 是浮在画布上方的，不占布局高度；只留极小的边距
+    const maxH = Math.min(window.innerHeight - 6, H);
     const scale = Math.min(maxW / W, maxH / H, 1);
-    cv.style.width = (W * scale) + 'px';
-    cv.style.height = (H * scale) + 'px';
+    cv.style.width = Math.round(W * scale) + 'px';
+    cv.style.height = Math.round(H * scale) + 'px';
   }
   window.addEventListener('resize', fit); fit();
 
@@ -265,6 +265,7 @@
   let farPts, hillPts, farX, hillX, groundOff, clouds, orbs, stars;
   let spawnTimer, jumpHeld, canDouble;
   let shake = 0, flash = 0, glow = 0, banner = null, overT = 0;
+  let nextMilestone = 100, speedLineT = 0;
 
   // ---------- 背景几何 ----------
   const MW = W * 1.7;               // 山脊循环宽度
@@ -290,6 +291,7 @@
     score = 0; scoreF = 0; speed = BASE_SPEED; dist = 0; topMult = 1; tierIdx = 0;
     spawnTimer = 1.4; jumpHeld = false; canDouble = false;
     shake = 0; flash = 0; glow = 0; banner = null; overT = 0;
+    nextMilestone = 100; speedLineT = 0;
     farX = 0; hillX = 0; groundOff = 0;
     scoreEl.textContent = '0'; spdEl.textContent = '1.0x'; spdFill.style.width = '0%';
     buildFar();
@@ -337,14 +339,37 @@
     }
   }
 
-  function landDust() {
-    const n = Math.round(11 * FX);
+  function landDust(impact) {
+    const heavy = impact > 480;
+    const n = Math.round((heavy ? 16 : 11) * FX);
     for (let i = 0; i < n; i++) {
       const dir = i % 2 ? 1 : -1;
       P({ x: player.x + player.w / 2 + dir * (4 + Math.random() * 12), y: GROUND_Y - 2,
         vx: dir * (45 + Math.random() * 140), vy: -(12 + Math.random() * 70),
         life: 0.3 + Math.random() * 0.26, size: 2 + Math.random() * 3.2,
         color: C.muted, grav: 260, kind: 'dust' });
+    }
+    // 贴地扁平冲击波：重落地更大更亮
+    if (!reduceMotion) {
+      rings.push({ x: player.x + player.w / 2, y: GROUND_Y - 1, r: 6, sp: heavy ? 460 : 300,
+        life: heavy ? 0.5 : 0.38, max: heavy ? 0.5 : 0.38, w: heavy ? 4 : 2.4,
+        ellip: 0.22, color: heavy ? C.accent2 : C.muted });
+      if (heavy) {
+        rings.push({ x: player.x + player.w / 2, y: GROUND_Y - 1, r: 3, sp: 250,
+          life: 0.34, max: 0.34, w: 2, ellip: 0.22, color: C.accent });
+        burst(player.x + player.w / 2, GROUND_Y - 5, C.accent2, 8);
+      }
+    }
+  }
+
+  // 速度线：提速档与高速段营造冲刺感
+  function speedLines(n) {
+    if (reduceMotion) return;
+    const count = Math.round((n || 14) * FX);
+    for (let i = 0; i < count; i++) {
+      P({ x: W + 20 + Math.random() * 60, y: 30 + Math.random() * (GROUND_Y - 70),
+        vx: -(520 + Math.random() * 380), vy: 0, life: 0.28 + Math.random() * 0.22,
+        size: 14 + Math.random() * 34, color: i % 3 ? C.accent : C.accent2, kind: 'speed' });
     }
   }
 
@@ -386,8 +411,15 @@
 
   function nearMiss(o) {
     scoreF += 10;
-    floaters.push({ x: o.x + o.w / 2, y: player.y - player.h - 14, vy: -44, life: 0.95, max: 0.95,
-      text: '险过 +10', color: C.accent2, size: 13, size2: 0 });
+    const mx = o.x + o.w / 2, my = player.y - player.h * 0.5;
+    floaters.push({ x: mx, y: player.y - player.h - 14, vy: -52, life: 1.05, max: 1.05,
+      text: '险过 +10', color: C.accent2, size: 15, size2: 0 });
+    if (!reduceMotion) {
+      rings.push({ x: mx, y: my, r: 4, sp: 260, life: 0.3, max: 0.3, w: 2.4, color: C.accent2 });
+      burst(mx, my, C.accent2, 10);
+      speedLines(6);
+      glow = Math.max(glow, 0.35);
+    }
     sfxNear();
   }
 
@@ -518,6 +550,19 @@
     if (mult > topMult) topMult = mult;
     score = Math.floor(scoreF);
     scoreEl.textContent = score;
+    // 里程碑分数：每 100 分给一次可见的正反馈
+    if (score >= nextMilestone) {
+      floaters.push({ x: W * 0.5, y: H * 0.44, vy: -46, life: 1.1, max: 1.1,
+        text: nextMilestone + ' 分！', color: C.accent, size: 20, size2: 6 });
+      glow = Math.max(glow, 0.55);
+      if (!reduceMotion) burst(W * 0.5, H * 0.46, C.accent, 14);
+      nextMilestone += 100;
+    }
+    // 高速段持续补速度线
+    if (mult > 1.8) {
+      speedLineT -= dt;
+      if (speedLineT <= 0) { speedLines(mult > 2.2 ? 8 : 4); speedLineT = 0.24; }
+    }
     // 即时刷新最高分，避免边玩边看到"得分 > 最高分"的怪异画面（落盘仍在结算时做）
     if (score > best) { best = score; bestEl.textContent = best; }
     spdEl.textContent = mult.toFixed(1) + 'x';
@@ -526,6 +571,8 @@
       const t = TIERS[tierIdx];
       banner = { text: '提速 ' + t.toFixed(1) + 'x', life: 1.15, max: 1.15 };
       glow = 1;
+      speedLines(18);
+      if (!reduceMotion) shake = Math.max(shake, 2.5);
       sfxTier();
       tierIdx++;
     }
@@ -539,8 +586,8 @@
         const impact = Math.abs(player.vy);
         player.squash = 0.74;
         if (impact > 260) {
-          landDust(); sfxLand();
-          if (!reduceMotion) shake = Math.min(shake + impact / 300, 4);
+          landDust(impact); sfxLand();
+          if (!reduceMotion) shake = Math.min(shake + impact / 260, 5.5);
         }
       }
       player.y = GROUND_Y; player.vy = 0; player.onGround = true;
@@ -833,17 +880,32 @@
   }
 
   function drawFx() {
-    // 冲击波
+    // 冲击波（可扁椭圆，用于贴地落地波）
     rings.forEach(r => {
       ctx.globalAlpha = Math.max(0, r.life / r.max) * 0.85;
-      ctx.strokeStyle = C.accent2;
+      ctx.strokeStyle = r.color || C.accent2;
       ctx.lineWidth = r.w;
-      ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2); ctx.stroke();
+      ctx.save();
+      ctx.translate(r.x, r.y);
+      if (r.ellip) ctx.scale(1, r.ellip);
+      ctx.beginPath(); ctx.arc(0, 0, r.r, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
       ctx.globalAlpha = 1;
     });
 
+    // 速度线：横向拉长的拖曳光条
+    particles.forEach(p => {
+      if (p.kind !== 'speed') return;
+      const a = Math.max(0, p.life / p.max);
+      ctx.globalAlpha = a * 0.75;
+      ctx.strokeStyle = p.color; ctx.lineWidth = 1.6 + a * 1.6;
+      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + p.size, p.y); ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
+
     // 粒子
     particles.forEach(p => {
+      if (p.kind === 'speed') return;   // 速度线已在上方单独绘制
       const a = Math.max(0, p.life / p.max);
       ctx.globalAlpha = a;
       if (p.kind === 'shard') {
@@ -864,16 +926,23 @@
     });
     ctx.globalAlpha = 1;
 
-    // 飘字
+    // 飘字：overshoot 弹出
     floaters.forEach(f => {
       const a = Math.min(1, (f.life / f.max) * 1.8);
+      const age = 1 - f.life / f.max;
+      const sc = 1 + 0.28 * Math.exp(-7 * age) * Math.cos(age * 13);
+      ctx.save();
       ctx.globalAlpha = a;
-      ctx.font = '700 ' + f.size + 'px "PingFang SC", system-ui, sans-serif';
+      ctx.translate(f.x, f.y); ctx.scale(sc, sc);
+      ctx.font = '800 ' + f.size + 'px "PingFang SC", system-ui, sans-serif';
       ctx.textAlign = 'center';
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.35)';
+      ctx.strokeText(f.text, 0, 0);
       ctx.fillStyle = f.color;
       ctx.shadowColor = f.color; ctx.shadowBlur = 10;
-      ctx.fillText(f.text, f.x, f.y);
+      ctx.fillText(f.text, 0, 0);
       ctx.shadowBlur = 0;
+      ctx.restore();
     });
     ctx.globalAlpha = 1;
 
@@ -952,6 +1021,18 @@
     lastT = performance.now();
     raf = requestAnimationFrame(loop);
   }
+
+  // 测试钩子
+  window.__jumpTest = {
+    state: () => ({ state, score, speed: +speed.toFixed(1), nextMilestone,
+      fx: { particles: particles.length, rings: rings.length, floaters: floaters.length,
+        shake: +shake.toFixed(3), glow: +glow.toFixed(3) } }),
+    jump: () => doJump(),
+    nearMiss: () => nearMiss({ x: player.x, y: player.y - 20, w: 24 }),
+    setScore: (v) => { scoreF = v; score = Math.floor(v); },
+    land: (impact) => landDust(impact || 600),
+    speedLines: (n) => speedLines(n),
+  };
 
   // 静态首屏
   reset(); showIdle(); draw();

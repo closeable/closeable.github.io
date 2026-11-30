@@ -160,6 +160,8 @@
   let interval = BASE_TICK, foodsEaten = 0, level = 0;
   let combo = 0, maxCombo = 0, lastEatAt = 0;
   let headTurnAt = 0, shakeT = 0, flashT = 0;
+  let eatPopT = 0, goldFlashT = 0;
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let particles = [], floats = [], toasts = [];
   let acc = 0, lastFrame = performance.now();
   best = Number(localStorage.getItem(BEST_KEY) || 0);
@@ -214,7 +216,7 @@
     combo = 0; maxCombo = 0; lastEatAt = 0;
     special = null;
     particles = []; floats = []; toasts = [];
-    acc = 0; shakeT = 0; flashT = 0;
+    acc = 0; shakeT = 0; flashT = 0; eatPopT = 0; goldFlashT = 0;
     scoreEl.textContent = score;
     comboPill.classList.remove('show');
     placeFood();
@@ -304,8 +306,14 @@
         void comboPill.offsetWidth;
         comboPill.classList.add('show');
       }
-      burst(food.x, food.y, colors.food, 14);
-      floats.push({ x: food.x, y: food.y, text: '+' + gain + (combo > 1 ? ' ×' + combo : ''), t: 0, color: colors.food });
+      // 连击越高，粒子越多、蛇头弹得越狠
+      const tier = Math.min(combo, 8);
+      burst(food.x, food.y, combo >= 5 ? colors.gold : colors.food, 12 + tier * 3);
+      eatPopT = 1;
+      if (!reduceMotion) shakeT = Math.max(shakeT, 0.12 + tier * 0.05);
+      // 高连击额外金色爆散
+      if (combo >= 3 && !reduceMotion) burst(food.x, food.y, colors.gold, combo * 2);
+      floats.push({ x: food.x, y: food.y, text: '+' + gain + (combo > 1 ? ' ×' + combo : ''), t: 0, color: combo >= 5 ? colors.gold : colors.food, big: combo >= 5 });
       foodsEaten++;
       placeFood();
       maybeSpawnSpecial();
@@ -325,8 +333,11 @@
       score += gain;
       scoreEl.textContent = score;
       if (score > best) bestEl.textContent = score;
-      burst(special.x, special.y, colors.gold, 22);
-      floats.push({ x: special.x, y: special.y, text: '+' + gain + ' ✦', t: 0, color: colors.gold });
+      burst(special.x, special.y, colors.gold, 34);
+      eatPopT = 1;
+      goldFlashT = 1;
+      if (!reduceMotion) shakeT = Math.max(shakeT, 0.85);
+      floats.push({ x: special.x, y: special.y, text: '+' + gain + ' ✦', t: 0, color: colors.gold, big: true });
       special = null;
       sfxSpecial();
     }
@@ -338,9 +349,9 @@
     alive = false; running = false; acc = 0;
     pauseBtn.textContent = '⏸';
     comboPill.classList.remove('show');
-    shakeT = 1; flashT = 1;
-    // 蛇身碎裂爆散
-    snake.forEach((s, i) => burst(s.x, s.y, i === 0 ? colors.danger : colorMix(colors.accent, colors.accent2, i / snake.length), 6));
+    shakeT = reduceMotion ? 0.3 : Math.min(1, 0.6 + snake.length * 0.02); flashT = 1;
+    // 蛇身碎裂爆散：越长的蛇炸得越壮烈
+    snake.forEach((s, i) => burst(s.x, s.y, i === 0 ? colors.danger : colorMix(colors.accent, colors.accent2, i / snake.length), i === 0 ? 16 : 6));
     sfxDie();
     if (score > best) {
       best = score;
@@ -424,6 +435,8 @@
     toasts = toasts.filter(t => (t.t += s) < 1.3);
     if (shakeT > 0) shakeT = Math.max(0, shakeT - s * 2.4);
     if (flashT > 0) flashT = Math.max(0, flashT - s * 1.8);
+    if (eatPopT > 0) eatPopT = Math.max(0, eatPopT - s * 3.2);
+    if (goldFlashT > 0) goldFlashT = Math.max(0, goldFlashT - s * 1.4);
   }
 
   // ---------- 渲染 ----------
@@ -515,11 +528,13 @@
         const base = danger ? colors.danger : colors.accent;
         // 转弯挤压
         const sq = Math.max(0, 1 - (now - headTurnAt) / 150);
+        // 吃豆弹跳：overshoot 回弹
+        const ep = eatPopT > 0 ? 1 + 0.28 * Math.exp(-4 * (1 - eatPopT)) * Math.cos((1 - eatPopT) * 11) : 1;
         const w = CELL - 4, h = CELL - 4;
-        let sw = w, sh = h;
+        let sw = w * ep, sh = h * ep;
         if (sq > 0) {
-          if (dir.x !== 0) { sw = w * (1 + 0.16 * sq); sh = h * (1 - 0.16 * sq); }
-          else { sw = w * (1 - 0.16 * sq); sh = h * (1 + 0.16 * sq); }
+          if (dir.x !== 0) { sw *= 1 + 0.16 * sq; sh *= 1 - 0.16 * sq; }
+          else { sw *= 1 - 0.16 * sq; sh *= 1 + 0.16 * sq; }
         }
         const ox = (w - sw) / 2, oy = (h - sh) / 2;
         ctx.fillStyle = base;
@@ -560,11 +575,16 @@
     ctx.textAlign = 'center';
     floats.forEach(f => {
       const k = f.t / 0.9;
-      ctx.globalAlpha = 1 - k;
+      const sc = f.big ? 1 + 0.4 * Math.exp(-5 * k) * Math.cos(k * 9) : 1;
+      ctx.save();
+      ctx.globalAlpha = 1 - k * k;
+      ctx.translate(f.x * CELL + CELL / 2, f.y * CELL - k * 26);
+      ctx.scale(sc, sc);
       ctx.fillStyle = f.color;
-      ctx.font = 'bold 15px -apple-system, sans-serif';
-      ctx.fillText(f.text, f.x * CELL + CELL / 2, f.y * CELL - k * 22);
-      ctx.globalAlpha = 1;
+      ctx.shadowColor = f.color; ctx.shadowBlur = f.big ? 12 : 0;
+      ctx.font = (f.big ? 'bold 20px' : 'bold 15px') + ' -apple-system, sans-serif';
+      ctx.fillText(f.text, 0, 0);
+      ctx.restore();
     });
 
     // 中央提速提示
@@ -579,6 +599,14 @@
     });
     ctx.textAlign = 'start';
 
+    // 金豆全屏金光（叠加发光）
+    if (goldFlashT > 0) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = rgba('#fbbf24', goldFlashT * 0.13);
+      ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.restore();
+    }
     // 死亡红闪
     if (flashT > 0) {
       ctx.fillStyle = rgba('#ef4444', flashT * 0.28);
@@ -662,7 +690,8 @@
   window.__snakeTest = {
     setFood(x, y) { food = {x, y}; },
     setSpecial(x, y) { special = {x, y, born: performance.now(), dur: 6000}; },
-    state() { return { score, best, interval, foodsEaten, combo, alive, running, head: snake[0], special }; },
+    state() { return { score, best, interval, foodsEaten, combo, alive, running, head: snake[0], special,
+      fx: { parts: particles.length, floats: floats.length, shakeT: +shakeT.toFixed(3), eatPopT: +eatPopT.toFixed(3), goldFlashT: +goldFlashT.toFixed(3) } }; },
   };
 
   // 初始画面

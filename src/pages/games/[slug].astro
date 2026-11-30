@@ -19,7 +19,11 @@ const { game } = Astro.props;
       </div>
       <p class="game-sub">{game.desc}</p>
 
-      <div class:list={['game-frame-wrap', { 'is-square': (game.aspect || '').replace(/\s/g, '') === '1/1' }]} id="game-frame-wrap" style={`aspect-ratio: ${game.aspect || '4 / 3'}`}>
+      <div class:list={['game-frame-wrap',
+        { 'is-square': (game.aspect || '').replace(/\s/g, '') === '1/1' },
+        { 'is-wide': game.slug === 'jump' },
+        { 'is-arena': game.slug === 'devour-planet' }
+      ]} id="game-frame-wrap" style={`aspect-ratio: ${game.aspect || '4 / 3'}`}>
         <iframe
           class="game-frame"
           src={`/play/${game.slug}/index.html`}
@@ -62,6 +66,10 @@ const { game } = Astro.props;
   /* 窄屏：方形棋盘（贪吃蛇/五子棋）给竖向更高的框，否则棋盘会被 1:1 压得很小 */
   @media (max-width: 720px) {
     .game-frame-wrap.is-square { aspect-ratio: 1 / 1.32 !important; }
+    /* 跑酷是 2:1 超宽画布，正常比例下 iframe 太矮、画布被 HUD 挤没，竖屏抬框 */
+    .game-frame-wrap.is-wide { aspect-ratio: 1 / 1.05 !important; }
+    /* 吞噬星球保持宽视野，但给一点额外高度容纳控制条 */
+    .game-frame-wrap.is-arena { aspect-ratio: 4 / 3 !important; }
   }
   .game-tip { color: var(--muted); font-size: 13px; margin-top: 14px; }
 </style>

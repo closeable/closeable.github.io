@@ -191,6 +191,14 @@
   try { record = JSON.parse(localStorage.getItem('gomoku-record')) || record; } catch (e) {}
   let mute = localStorage.getItem('gomoku-mute') === '1';
 
+  // ---------- 手感反馈（juice） ----------
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const placedAt = new Map();     // "x,y" -> 落子时刻，用于棋子弹跳
+  let parts = [], floats = [], rings = [];
+  let trauma = 0, flash = 0, flashColor = '255,255,255';
+  let winAt = 0, nowTs = 0, boardCache = null, rafStarted = false;
+  const keyOf = (x, y) => x + ',' + y;
+
   // ---------- 主题 ----------
   let C = {};
   function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
@@ -240,6 +248,13 @@
 
   function draw() {
     ctx.clearRect(0, 0, SIZE, SIZE);
+    ctx.save();
+    // 震动：trauma 平方衰减，双正弦合成，避免每帧随机抖动
+    if (trauma > 0 && !reduceMotion) {
+      const s = trauma * trauma;
+      const t = nowTs / 1000;
+      ctx.translate(Math.sin(t * 47) * 7 * s, Math.cos(t * 39) * 6 * s);
+    }
 
     // 棋盘底：斜向渐变
     const bg = ctx.createLinearGradient(0, 0, SIZE, SIZE);
@@ -304,50 +319,130 @@
     // 胜利光晕（在棋子下方，像一条被棋子压住的光带）
     if (winLine) {
       const a = winLine[0], b = winLine[winLine.length - 1];
+      const pulse = 0.75 + 0.25 * Math.sin(nowTs / 260);
       ctx.save();
       ctx.lineCap = 'round';
       ctx.strokeStyle = C.danger;
-      ctx.globalAlpha = 0.16; ctx.lineWidth = CELL * 0.95;
+      ctx.globalAlpha = 0.16 * pulse; ctx.lineWidth = CELL * 0.95;
       ctx.beginPath(); ctx.moveTo(px(a.x), px(a.y)); ctx.lineTo(px(b.x), px(b.y)); ctx.stroke();
-      ctx.globalAlpha = 0.3; ctx.lineWidth = CELL * 0.42;
+      ctx.globalAlpha = 0.3 * pulse; ctx.lineWidth = CELL * 0.42;
       ctx.beginPath(); ctx.moveTo(px(a.x), px(a.y)); ctx.lineTo(px(b.x), px(b.y)); ctx.stroke();
       ctx.restore();
     }
 
-    // 棋子
+    // 棋子：刚落下的做弹性缩放（overshoot 回弹）
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
       const v = board[y * N + x];
-      if (v) drawStone(x, y, v);
+      if (!v) continue;
+      let sc = 1;
+      const at = placedAt.get(keyOf(x, y));
+      if (at != null && !reduceMotion) {
+        const age = nowTs - at;
+        if (age < 320) {
+          const k = Math.min(1, age / 320);
+          // 从 1.35 砸到 0.94 再弹回 1（ease-out-back 近似）
+          sc = 1 + 0.35 * Math.exp(-6 * k) * Math.cos(k * 15);
+        }
+      }
+      drawStone(x, y, v, sc);
     }
 
-    // 最后一手标记
+    // 最后一手标记：呼吸光圈
     if (lastMove && !winLine) {
       const lx = px(lastMove.x), ly = px(lastMove.y), d = Math.max(2.6, CELL * 0.085);
+      const pulse = reduceMotion ? 1 : 0.9 + 0.1 * Math.sin(nowTs / 300);
+      const at = placedAt.get(keyOf(lastMove.x, lastMove.y));
+      let ringR = CELL * 0.5;
+      if (at != null && !reduceMotion && nowTs - at < 420) {
+        const k = (nowTs - at) / 420;
+        ringR = CELL * (0.34 + 0.5 * (1 - Math.pow(1 - k, 3)));
+      }
+      ctx.save();
+      ctx.globalAlpha = 0.5 * pulse;
+      ctx.strokeStyle = C.danger; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(lx, ly, ringR, 0, TAU); ctx.stroke();
+      ctx.globalAlpha = 1;
       ctx.fillStyle = 'rgba(255,255,255,.9)';
       ctx.beginPath(); ctx.arc(lx, ly, d + 2, 0, TAU); ctx.fill();
-      ctx.save();
       ctx.shadowColor = C.danger; ctx.shadowBlur = 8;
       ctx.fillStyle = C.danger;
       ctx.beginPath(); ctx.arc(lx, ly, d, 0, TAU); ctx.fill();
       ctx.restore();
     }
 
-    // 胜利标记：五颗子各描一圈光边
+    // 胜利标记：五颗子各描光边，随进度逐个点亮 + 冲击环
     if (winLine) {
+      const k = winAt ? Math.min(1, (nowTs - winAt) / 900) : 1;
+      const pulse = reduceMotion ? 1 : 0.8 + 0.2 * Math.sin(nowTs / 200);
       ctx.save();
       ctx.strokeStyle = C.danger;
-      ctx.lineWidth = 2;
-      ctx.shadowColor = C.danger; ctx.shadowBlur = 9;
-      ctx.globalAlpha = 0.9;
-      for (const c of winLine) {
-        ctx.beginPath(); ctx.arc(px(c.x), px(c.y), CELL * 0.455 + 2.2, 0, TAU); ctx.stroke();
+      ctx.lineWidth = 2.4;
+      ctx.shadowColor = C.danger; ctx.shadowBlur = 10 * pulse;
+      for (let i = 0; i < winLine.length; i++) {
+        const c = winLine[i];
+        const lit = Math.min(1, Math.max(0, k * winLine.length - i));
+        if (lit <= 0) continue;
+        ctx.globalAlpha = 0.9 * lit;
+        ctx.beginPath();
+        ctx.arc(px(c.x), px(c.y), CELL * 0.455 + 2.2, 0, TAU * lit);
+        ctx.stroke();
       }
       ctx.restore();
     }
+
+    // 落子/胜负粒子
+    if (parts.length) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (const p of parts) {
+        const k = 1 - p.t / p.life;
+        ctx.globalAlpha = Math.max(0, k);
+        ctx.fillStyle = p.color;
+        const r = p.size * (0.4 + k * 0.6);
+        ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, TAU); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // 冲击环
+    if (rings.length) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (const r of rings) {
+        const k = 1 - r.t / r.life;
+        ctx.globalAlpha = Math.max(0, k) * 0.7;
+        ctx.strokeStyle = r.color; ctx.lineWidth = 1 + 3 * k;
+        ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, TAU); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 飘字
+    for (const f of floats) {
+      const k = f.t / f.life;
+      const rise = 34 * k;
+      const sc = f.big ? 1 + 0.25 * Math.sin(Math.min(1, k * 3) * Math.PI) : 1;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, 1 - k * k);
+      ctx.translate(f.x, f.y - rise); ctx.scale(sc, sc);
+      ctx.font = `bold ${f.big ? 22 : 15}px -apple-system, system-ui, sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.5)';
+      ctx.strokeText(f.text, 0, 0);
+      ctx.fillStyle = f.color; ctx.fillText(f.text, 0, 0);
+      ctx.restore();
+    }
+    ctx.restore();  // 震动变换结束
+
+    // 全屏闪光（胜负）
+    if (flash > 0) {
+      ctx.fillStyle = `rgba(${flashColor},${Math.max(0, flash) * 0.42})`;
+      ctx.fillRect(0, 0, SIZE, SIZE);
+    }
   }
 
-  function drawStone(x, y, p) {
-    const cx = px(x), cy = px(y), r = CELL * 0.455;
+  function drawStone(x, y, p, scale) {
+    const cx = px(x), cy = px(y), r = CELL * 0.455 * (scale || 1);
     const hi = p === BLACK ? C.bh : C.wh;
     const lo = p === BLACK ? C.bl : C.wl;
 
@@ -401,6 +496,81 @@
     ctx.closePath();
   }
   function line(x1, y1, x2, y2) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
+
+  // ---------- 特效发生/衰减 ----------
+  function addTrauma(v) { if (!reduceMotion) trauma = Math.min(1, trauma + v); }
+  function ring(x, y, color, maxR, life) {
+    if (reduceMotion) return;
+    rings.push({ x, y, color, r: CELL * 0.3, maxR: maxR || CELL * 1.3, t: 0, life: life || 0.45 });
+  }
+  function spark(x, y, color, n, power) {
+    if (reduceMotion) n = Math.min(n, 4);
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * TAU, sp = (0.3 + Math.random() * 0.7) * (power || 150);
+      parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+        t: 0, life: 0.35 + Math.random() * 0.4, size: 1.5 + Math.random() * 2.6, color });
+    }
+    if (parts.length > 300) parts.splice(0, parts.length - 300);
+  }
+  function floatText(text, x, y, color, big) {
+    floats.push({ text, x, y, color: color || C.text, big: !!big, t: 0, life: big ? 1.3 : 0.95 });
+  }
+  function updateFx(dt, realDt) {
+    if (parts.length) {
+      for (const p of parts) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 210 * dt; p.vx *= 0.97; }
+      parts = parts.filter(p => p.t < p.life);
+    }
+    if (rings.length) {
+      for (const r of rings) { r.t += dt; r.r = CELL * 0.3 + (r.maxR - CELL * 0.3) * Math.min(1, r.t / r.life); }
+      rings = rings.filter(r => r.t < r.life);
+    }
+    if (floats.length) { for (const f of floats) f.t += dt; floats = floats.filter(f => f.t < f.life); }
+    trauma = Math.max(0, trauma - dt * 2.4);   // 衰减用真实时间，顿帧/慢镜时也能归位
+    flash = Math.max(0, flash - dt * 2.6);
+  }
+  // 落子通用反馈：玩家与 AI 共用
+  function landFx(x, y, p) {
+    const cx = px(x), cy = px(y);
+    const col = p === ME ? C.accent : '#ffffff';
+    addTrauma(0.16);
+    ring(cx, cy, col, CELL * 1.15, 0.42);
+    spark(cx, cy, col, 9, 120);
+  }
+  function winFx(line, won) {
+    winAt = nowTs;
+    const col = won ? C.accent : C.danger;
+    flashColor = won ? '120,255,200' : '255,120,140';
+    flash = reduceMotion ? 0.12 : 0.85;
+    if (!reduceMotion) { trauma = 1; hitStopT = 0.09; }
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i];
+      setTimeout(() => {
+        ring(px(c.x), px(c.y), col, CELL * 2.4, 0.6);
+        spark(px(c.x), px(c.y), i % 2 ? col : '#ffffff', 26, 260);
+      }, reduceMotion ? 0 : i * 95);
+    }
+    const mid = line[Math.floor(line.length / 2)];
+    floatText(won ? '五连！' : '五连', px(mid.x), px(mid.y) - CELL, won ? C.accent : C.danger, true);
+  }
+  let hitStopT = 0;
+
+  // 动画循环：把静态被动重绘升级为持续 rAF，特效才会动
+  let lastFrameTs = 0;
+  function frame(ts) {
+    nowTs = ts;
+    const realDt = Math.min(0.05, (ts - (lastFrameTs || ts)) / 1000);
+    lastFrameTs = ts;
+    let dt = realDt;
+    if (hitStopT > 0) { hitStopT -= realDt; dt *= 0.12; }   // 顿帧：模拟冻结但特效用真实时间
+    updateFx(dt, realDt);
+    draw();
+    requestAnimationFrame(frame);
+  }
+  function startLoop() {
+    if (rafStarted) return;
+    rafStarted = true;
+    requestAnimationFrame(frame);
+  }
 
   // ---------- 音效 ----------
   let AC = null;
@@ -808,6 +978,8 @@
     if (state !== 'human' || board[y*N+x] !== EMPTY) return;
     initAudio();
     place(x, y, ME);
+    placedAt.set(keyOf(x, y), nowTs);
+    landFx(x, y, ME);
     sndPlace();
     const w = lineAt(x, y, ME);
     if (w) { endGame('win', w); return; }
@@ -820,6 +992,8 @@
       const wait = Math.max(0, 350 - (performance.now() - t0));   // 至少停顿 350ms，别瞬回
       setTimeout(() => {
         place(mv.x, mv.y, AI);
+        placedAt.set(keyOf(mv.x, mv.y), nowTs);
+        landFx(mv.x, mv.y, AI);
         sndPlace();
         const w2 = lineAt(mv.x, mv.y, AI);
         if (w2) { endGame('lose', w2); return; }
@@ -835,16 +1009,23 @@
     if (result === 'win') { record.w++; sndWin(); ovBadge.textContent = '🎉'; ovTitle.textContent = '你赢了！'; ovTitle.classList.remove('lose'); ovText.textContent = '干净利落，AI 甘拜下风。'; }
     else if (result === 'lose') { record.l++; sndLose(); ovBadge.textContent = '😵'; ovTitle.textContent = 'AI 获胜'; ovTitle.classList.add('lose'); ovText.textContent = '差一口气，再来一局翻盘？'; }
     else { record.d++; ovBadge.textContent = '🤝'; ovTitle.textContent = '平局'; ovTitle.classList.remove('lose'); ovText.textContent = '棋盘下满了，势均力敌。'; }
+    if (line) winFx(line, result === 'win');
+    else flash = reduceMotion ? 0 : 0.2;
     saveRecord(); renderRecord();
     ovStats.innerHTML = `<span>共 ${history.length} 手</span><span>胜 ${record.w} · 负 ${record.l} · 平 ${record.d}</span>`;
     setTimeout(() => { cardStart.style.display = 'none'; cardOver.style.display = ''; overlay.classList.remove('hidden'); }, line ? 1700 : 300);
     setHud(); draw();
   }
 
+  function clearFx() {
+    parts = []; floats = []; rings = []; placedAt.clear();
+    trauma = 0; flash = 0; winAt = 0; hitStopT = 0;
+  }
   function startGame() {
     board = new Uint8Array(N * N);
     nearCnt = new Uint16Array(N * N);
     history = []; winLine = null; lastMove = null; hover = null;
+    clearFx();
     state = 'human';
     overlay.classList.add('hidden');
     setHud(); draw();
@@ -896,7 +1077,10 @@
 
   // 测试钩子
   window.__gomokuTest = {
-    state: () => ({ state, diff, moves: history.length, last: lastMove, record: { ...record } }),
+    state: () => ({ state, diff, moves: history.length, last: lastMove, record: { ...record },
+      fx: { parts: parts.length, rings: rings.length, floats: floats.length, trauma: +trauma.toFixed(3), flash: +flash.toFixed(3), winAt } }),
+    landFx: (x, y, p) => landFx(x, y, p || ME),
+    winFx: () => { const l = history.slice(-5).map(h => ({x: h.x, y: h.y})); if (l.length === 5) winFx(l, true); },
     board: () => Array.from(board),
     play: (x, y) => humanMove(x, y),
     setCell: (x, y, p) => {
@@ -937,6 +1121,7 @@
   renderRecord();
   fit();
   showStart();
+  startLoop();
 })();
 </script>
 </body>

@@ -297,6 +297,18 @@ function burst(x,y,hue,n,power){
   }
   if(parts.length>420) parts.splice(0,parts.length-420);
 }
+// 吸入轨迹：从被吃物位置向玩家喷射一串粒子，制造"吸进来"的方向感
+function suckTrail(fx,fy,tx,ty,hue,n){
+  if(reduceMotion) return;
+  const count=n||10;
+  const ang=Math.atan2(ty-fy,tx-fx);
+  for(let i=0;i<count;i++){
+    const a=ang+rnd(-0.5,0.5), s=rnd(60,180);
+    parts.push({x:fx+rnd(-4,4),y:fy+rnd(-4,4),
+      vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rnd(.22,.42),max:.42,
+      r:rnd(1.6,3.4),hue:hue+rnd(-14,14)});
+  }
+}
 function feedback(tier,x,y,label,hue){
   const cfg={small:{t:.09,p:5,s:120},mid:{t:.36,p:12,s:220},big:{t:.95,p:34,s:360}}[tier];
   if(!cfg) return;
@@ -327,16 +339,30 @@ function eat(eater,food){
       state.kills++;
       feedback("mid",food.x,food.y,"+"+Math.round(food.r),food.hue);
       Snd.chomp(); hitstop(TUNE.HITSTOP_EAT);
+      // 吞噬收缩：被吃的细胞向玩家吸入一串粒子
+      suckTrail(food.x,food.y,player.x,player.y,food.hue);
     }else{
       feedback("small",food.x,food.y,null,food.hue);
+      // 吸入轨迹：小食物被吸进来的方向感
+      if(!reduceMotion) suckTrail(food.x,food.y,player.x,player.y,food.hue,5);
       Snd.eat(state.combo);
+    }
+    // 连吃里程碑：5/10/15/20 连时爆发一次
+    if(state.combo>=5 && state.combo%5===0){
+      feedback("mid",player.x,player.y,"×"+state.combo+" 连吃！",190);
+      rings.push({x:player.x,y:player.y,r:8,life:.6,max:.6,hue:190});
+      rings.push({x:player.x,y:player.y,r:4,life:.42,max:.42,hue:45});
+      if(!reduceMotion) state.flash=Math.max(state.flash,0.16);
     }
     const si=stageIndex(player.r);
     if(si>state.stage){
       state.stage=si;
       showEvolution(STAGES[si].name);
       Snd.evolve();
-      if(!reduceMotion){ state.flash=0.35; burst(player.x,player.y,190,26,300); }
+      rings.push({x:player.x,y:player.y,r:10,life:.75,max:.75,hue:190});
+      rings.push({x:player.x,y:player.y,r:6,life:.6,max:.6,hue:45});
+      rings.push({x:player.x,y:player.y,r:4,life:.45,max:.45,hue:280});
+      if(!reduceMotion){ state.flash=0.45; burst(player.x,player.y,190,34,340); burst(player.x,player.y,45,16,220); }
     }
     if(state.score>state.best){ state.best=state.score; saveBest(state.best); }
   }
@@ -452,8 +478,15 @@ function update(dt){
     if(d<big-small*TUNE.EAT_OVERLAP){
       if(player.r/b.r>TUNE.EAT_RATIO){ eat(player,{x:b.x,y:b.y,r:b.r,isBot:true,hue:b.hue}); bots[i]=newBot(i); }
       else if(b.r/player.r>TUNE.EAT_RATIO){
-        feedback("big",player.x,player.y,null,10); Snd.death(); hitstop(TUNE.HITSTOP_BIG);
-        endRound("被吞噬了","体积 "+Math.round(player.r)+" · 吞噬 "+state.eaten+" · 得分 "+state.score+"。先躲着大的吃。");
+        // 死亡慢镜：先爆裂再结算，给情绪峰值留时间
+        if(state.phase!=="dying"){
+          state.phase="dying"; state.dyingT=reduceMotion?0.12:0.8;
+          feedback("big",player.x,player.y,null,10); Snd.death(); hitstop(TUNE.HITSTOP_BIG);
+          rings.push({x:player.x,y:player.y,r:12,life:.7,max:.7,hue:10});
+          rings.push({x:player.x,y:player.y,r:8,life:.55,max:.55,hue:45});
+          burst(player.x,player.y,10,30,420); burst(player.x,player.y,190,20,300);
+          state.deathDetail="体积 "+Math.round(player.r)+" · 吞噬 "+state.eaten+" · 得分 "+state.score+"。先躲着大的吃。";
+        }
         return;
       }
     }
@@ -573,7 +606,15 @@ function draw(){
   }
   ctx.globalAlpha=1;
   for(const b of bots) drawCell(b.x,b.y,b.r,b.hue,b.seed,b.pop,t,b.face,false);
-  drawCell(player.x,player.y,player.r,190,player.seed,player.pop,t,player.face,true);
+  if(state.phase==="dying"){
+    ctx.save();
+    ctx.globalAlpha=Math.max(0,clamp((state.dyingT||0)/0.8,0,1));
+    const shrink=0.4+0.6*clamp((state.dyingT||0)/0.8,0,1);
+    drawCell(player.x,player.y,player.r*shrink,190,player.seed,player.pop,t,player.face,true);
+    ctx.restore();
+  }else{
+    drawCell(player.x,player.y,player.r,190,player.seed,player.pop,t,player.face,true);
+  }
   // particles
   for(const p of parts){
     ctx.globalAlpha=clamp(p.life/p.max,0,1);
@@ -654,6 +695,18 @@ function frame(now){
     if(state.hitstopLeft<=0) state.timeScale=1;
   }
   if(state.phase==="play") update(rdt*state.timeScale);
+  else if(state.phase==="dying"){
+    // 慢镜：世界几乎停住，粒子/环继续用真实时间推进，随后弹结算
+    state.dyingT-=rdt;
+    const sdt=rdt*0.18;
+    for(const p of parts){ p.life-=sdt; p.x+=p.vx*sdt; p.y+=p.vy*sdt; p.vx*=.96; p.vy*=.96; }
+    parts=parts.filter(p=>p.life>0);
+    for(const r of rings){ r.life-=sdt; r.r+=280*sdt; }
+    rings=rings.filter(r=>r.life>0);
+    for(const f of floats){ f.life-=sdt; f.y-=30*sdt; }
+    floats=floats.filter(f=>f.life>0);
+    if(state.dyingT<=0) endRound("被吞噬了",state.deathDetail||"");
+  }
   draw();
   requestAnimationFrame(frame);
 }
