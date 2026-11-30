@@ -33,13 +33,23 @@
   body {
     background: var(--bg); color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 8px; padding: 10px;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+    gap: 5px; padding: 6px 10px;
   }
   .hud {
-    width: 100%; max-width: 960px; display: flex; align-items: center; gap: 14px;
+    flex: none; width: 100%; max-width: 960px; display: flex; align-items: center; gap: 13px;
     flex-wrap: wrap; font-size: 13px; font-weight: 600;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 13px;
+    padding: 5px 11px; box-shadow: 0 4px 18px rgba(31,41,79,.07);
   }
+  .avatar {
+    width: 40px; height: 40px; flex: none; border-radius: 11px;
+    background: color-mix(in srgb, var(--accent) 12%, var(--bg));
+    border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+  }
+  .hero-name { display: flex; flex-direction: column; line-height: 1.25; margin-right: 2px; }
+  .hero-name b { font-size: 13px; letter-spacing: .01em; }
+  .hero-name span { font-size: 10px; color: var(--muted); font-weight: 600; }
   .stat { display: flex; align-items: center; gap: 5px; }
   .stat span { color: var(--muted); font-weight: 500; }
   .stat b { font-variant-numeric: tabular-nums; }
@@ -56,9 +66,13 @@
   }
   .icon-btn:hover { color: var(--text); border-color: var(--accent); }
   .icon-btn.off { opacity: .4; }
-  .stage { position: relative; width: 100%; max-width: 960px; }
-  canvas {
-    display: block; width: 100%; height: auto; aspect-ratio: 16 / 9;
+  .stage {
+    position: relative; flex: 1 1 auto; min-height: 0; width: 100%; max-width: 960px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #cv {
+    display: block; flex: none; width: 100%; height: auto; max-height: 100%;
+    aspect-ratio: 16 / 9;
     background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
     box-shadow: 0 10px 40px rgba(31, 41, 79, 0.10);
   }
@@ -74,6 +88,7 @@
     background: linear-gradient(135deg, var(--accent), var(--accent2));
     -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
   }
+  .ov-art { width: 420px; max-width: 92%; height: auto; aspect-ratio: 640 / 200; }
   .overlay p { color: var(--muted); font-size: 14px; line-height: 1.7; max-width: 460px; }
   .overlay .big { font-size: 15px; color: var(--text); }
   .btn {
@@ -87,23 +102,28 @@
   .btn:active { transform: scale(.97); }
   .cards { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
   .card {
-    width: 150px; min-height: 118px; padding: 16px 12px; cursor: pointer;
-    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    width: 150px; min-height: 126px; padding: 14px 12px; cursor: pointer;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 8%, var(--surface)), var(--surface));
+    border: 1px solid var(--border); border-radius: 15px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;
     transition: transform .14s cubic-bezier(.2,1.6,.4,1), border-color .14s ease, box-shadow .14s ease;
   }
   .card:hover {
     transform: translateY(-4px) scale(1.04); border-color: var(--accent);
     box-shadow: 0 12px 26px color-mix(in srgb, var(--accent) 30%, transparent);
   }
-  .card .ic { font-size: 30px; }
+  .card .ic {
+    font-size: 25px; width: 44px; height: 44px; display: grid; place-items: center;
+    border-radius: 13px; background: color-mix(in srgb, var(--accent) 13%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
+  }
   .card .nm { font-size: 15px; font-weight: 700; }
   .card .ds { font-size: 12px; color: var(--muted); line-height: 1.5; }
   .card .lv { font-size: 11px; color: var(--accent); font-weight: 700; }
   .final-stats { display: flex; gap: 22px; flex-wrap: wrap; justify-content: center; color: var(--muted); font-size: 13px; }
   .final-stats b { display: block; color: var(--text); font-size: 20px; }
   .new-best { color: var(--gold); font-weight: 800; font-size: 15px; }
-  .tip { font-size: 12px; color: var(--muted); text-align: center; }
+  .tip { flex: none; font-size: 12px; color: var(--muted); text-align: center; }
   .joystick {
     display: none; position: absolute; left: 16px; bottom: 16px; width: 108px; height: 108px;
     border-radius: 50%; border: 2px solid color-mix(in srgb, var(--accent) 45%, var(--border));
@@ -112,6 +132,29 @@
   .joystick .knob {
     position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; border-radius: 50%;
     background: color-mix(in srgb, var(--accent) 72%, transparent); transform: translate(-50%, -50%);
+  }
+  @media (max-width: 520px) {
+    body { gap: 3px; padding: 4px 6px; }
+    .hud { gap: 6px; padding: 4px 7px; font-size: 11px; }
+    .avatar { width: 26px; height: 26px; border-radius: 7px; }
+    .hero-name b { font-size: 11px; }
+    .hero-name span { font-size: 9px; }
+    .stat.optional, .icon-btn.optional { display: none; }
+    .bars { min-width: 74px; max-width: 100px; }
+    .icon-btn { padding: 3px 5px; font-size: 11px; }
+    .tip { font-size: 10px; }
+    .overlay { gap: 5px; padding: 6px; }
+    .overlay h2 { font-size: 19px; }
+    .overlay p { font-size: 11px; line-height: 1.45; }
+    .ov-art { width: 190px; }
+    .btn { font-size: 12px; padding: 7px 18px; border-radius: 9px; }
+    .card { width: 96px; min-height: 84px; padding: 6px 4px; gap: 3px; }
+    .card .ic { width: 30px; height: 30px; font-size: 17px; border-radius: 9px; }
+    .card .nm { font-size: 11px; }
+    .card .ds { font-size: 9px; }
+    .card .lv { font-size: 9px; }
+    .joystick { width: 84px; height: 84px; left: 10px; bottom: 10px; }
+    .joystick .knob { width: 34px; height: 34px; }
   }
   @media (pointer: coarse) { .joystick { display: block; } }
   @media (max-height: 640px) {
@@ -123,19 +166,20 @@
 </head>
 <body>
   <div class="hud">
+    <canvas class="avatar" id="hero-avatar" width="96" height="96"></canvas>
+    <div class="hero-name"><b>小天</b><span id="hud-level">Lv.1 见习冒险者</span></div>
     <div class="stat"><span>时间</span><b id="hud-time">0:00</b></div>
-    <div class="stat"><span>击杀</span><b id="hud-kills">0</b></div>
+    <div class="stat optional"><span>击杀</span><b id="hud-kills">0</b></div>
     <div class="stat"><span>分数</span><b id="hud-score">0</b></div>
-    <div class="stat"><span>最高</span><b id="hud-best">0</b></div>
-    <div class="stat"><span>Lv.</span><b id="hud-level">1</b></div>
+    <div class="stat optional"><span>最高</span><b id="hud-best">0</b></div>
     <div class="bars">
       <div class="bar hp"><i id="bar-hp"></i><b id="hp-text">100 / 100</b></div>
       <div class="bar xp"><i id="bar-xp"></i></div>
     </div>
     <div class="tools">
       <button class="icon-btn" id="btn-audio" title="静音切换">🔊</button>
-      <button class="icon-btn" id="btn-shake" title="减弱震动">📳</button>
-      <button class="icon-btn" id="btn-flash" title="减少闪光">✨</button>
+      <button class="icon-btn optional" id="btn-shake" title="减弱震动">📳</button>
+      <button class="icon-btn optional" id="btn-flash" title="减少闪光">✨</button>
     </div>
   </div>
 
@@ -143,8 +187,9 @@
     <canvas id="cv" width="960" height="540"></canvas>
     <div class="joystick" id="joystick"><div class="knob" id="knob"></div></div>
     <div class="overlay" id="overlay">
+      <canvas class="ov-art" id="ov-art" width="640" height="200"></canvas>
       <h2 id="ov-title">⚔️ 小天幸存者</h2>
-      <p id="ov-text">怪物从四面涌来，你自动开火。<br>走位躲开它们，捡蓝色经验球升级，活到最后。</p>
+      <p id="ov-text">小天独自闯进怪物潮，法杖会自动开火。<br>你只管走位躲开它们，捡蓝色经验球一路升级。</p>
       <div class="cards" id="ov-cards"></div>
       <div class="final-stats" id="ov-stats"></div>
       <div class="new-best" id="ov-best" style="display:none">🏆 新纪录！</div>
@@ -194,6 +239,8 @@
       accent: g('--accent'), accent2: g('--accent2'), food: g('--food'), gold: g('--gold'),
       hp: g('--hp'), xp: g('--xp'), ink: g('--ink'),
     };
+    drawAvatar();
+    drawOvArt();
   }
 
   // ---------- 输入 ----------
@@ -337,6 +384,18 @@
   let elapsed, kills, score, spawnTimer, bossAt, lastBossWave;
   let fireCd, iframe, aim = { x: 1, y: 0 };
   let lastFrame = performance.now();
+  let movingNow = false, fireFlash = 0, decor = [];
+
+  function makeDecor() {
+    decor = [];
+    for (let i = 0; i < 54; i++) {
+      decor.push({
+        x: Math.random() * TUNE.W, y: Math.random() * TUNE.H,
+        k: Math.floor(Math.random() * 3), s: .65 + Math.random() * .8,
+        ph: Math.random() * 6.28,
+      });
+    }
+  }
 
   function makePlayer() {
     return {
@@ -348,6 +407,8 @@
   }
   function reset() {
     P = makePlayer();
+    makeDecor();
+    movingNow = false; fireFlash = 0;
     enemies = []; bullets = []; gems = []; knives = [];
     particles = []; floats = [];
     elapsed = 0; kills = 0; score = 0; spawnTimer = 0.6;
@@ -410,6 +471,7 @@
     }
     aim = { x: Math.cos(a), y: Math.sin(a) };
     P.squash = Math.max(P.squash, 0.35);
+    fireFlash = 1;
     sfx.shoot();
   }
 
@@ -529,9 +591,11 @@
     if (mode !== 'levelup') ovCards.innerHTML = '';
     ovStats.innerHTML = '';
     ovBest.style.display = 'none';
+    $('ov-art').style.display = mode === 'start' ? '' : 'none';
     if (mode === 'start') {
+      drawOvArt();
       ovTitle.textContent = '⚔️ 小天幸存者';
-      ovText.innerHTML = '怪物从四面涌来，你自动开火。<br>走位躲开它们，捡蓝色经验球升级，活到最后。';
+      ovText.innerHTML = '小天独自闯进怪物潮，法杖会自动开火。<br>你只管走位躲开它们，捡蓝色经验球一路升级。';
       startBtn.style.display = '';
       startBtn.textContent = '开始生存';
     } else if (mode === 'pause') {
@@ -564,8 +628,10 @@
   function updateHUD() {
     hudTime.textContent = formatTime(elapsed);
     hudKills.textContent = kills;
-    hudScore.textContent = score;
-    hudLevel.textContent = P ? P.level || 1 : 1;
+    hudScore.textContent = Math.floor(score);
+    const lv = P ? P.level || 1 : 1;
+    const titles = ['见习冒险者', '怪物猎手', '街区清扫者', '弹幕掌控者', '地牢传说'];
+    hudLevel.textContent = `Lv.${lv} ${titles[Math.min(titles.length - 1, Math.floor((lv - 1) / 3))]}`;
     if (P) {
       barHp.style.width = Math.max(0, P.hp / P.maxHp * 100) + '%';
       hpText.textContent = `${Math.max(0, Math.round(P.hp))} / ${P.maxHp}`;
@@ -586,6 +652,7 @@
     if (keys.has('s') || keys.has('arrowdown')) my += 1;
     if (stick.active) { mx += stick.dx; my += stick.dy; }
     const mlen = Math.hypot(mx, my);
+    movingNow = mlen > 0;
     if (mlen > 0) {
       P.x += mx / mlen * P.speed * dt;
       P.y += my / mlen * P.speed * dt;
@@ -690,19 +757,263 @@
     updateHUD();
   }
 
+  // ---------- 角色美术：矢量卡通形象 ----------
+  const OUTLINE = 'rgba(20,24,42,.82)';
+  const SKIN = '#ffd9ac';
+  const HAIR = '#2b3350';
+
+  function shape(g, fill, lw) {
+    g.fillStyle = fill; g.fill();
+    if (lw !== 0) { g.lineWidth = lw || 2; g.strokeStyle = OUTLINE; g.lineJoin = 'round'; g.stroke(); }
+  }
+  function oval(g, x, y, rx, ry, fill, lw) {
+    g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); shape(g, fill, lw);
+  }
+  function poly(g, pts, fill, lw) {
+    g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+    g.closePath(); shape(g, fill, lw);
+  }
+  function groundShadow(g, x, y, s) {
+    g.save(); g.globalAlpha = .16; g.fillStyle = '#1b2033';
+    g.beginPath(); g.ellipse(x, y, 11 * s, 3.4 * s, 0, 0, Math.PI * 2); g.fill(); g.restore();
+  }
+
+  // 玩家：戴帽子的小天，手持发光法杖，会走路、看向准星、开火有后坐
+  function drawHero(g, x, y, ang, tm, opt) {
+    opt = opt || {};
+    const s = opt.s || 1;
+    const step = tm / 1000;
+    const walk = opt.moving ? Math.sin(step * 13) : 0;
+    const bob = opt.moving ? Math.abs(Math.sin(step * 13)) * 1.3 : Math.sin(step * 2.6) * .5;
+    const kick = (opt.fire || 0) * 3;
+    groundShadow(g, x, y + 15 * s, s);
+    g.save();
+    g.translate(x, y + bob * s);
+    if (opt.squash) g.scale(1 + opt.squash * .26, 1 - opt.squash * .26);
+    if (opt.inv) g.globalAlpha = Math.floor(tm / 90) % 2 ? .38 : 1;
+    g.scale(s, s);
+
+    // 腿和靴子
+    poly(g, [[-5.5, 9 + walk * 2], [-1.5, 9 + walk * 2], [-1.5, 16], [-5.5, 16]], '#3b4566', 1.5);
+    poly(g, [[1.5, 9 - walk * 2], [5.5, 9 - walk * 2], [5.5, 16], [1.5, 16]], '#3b4566', 1.5);
+    oval(g, -3.5 + walk * 1.4, 16, 3.2, 1.8, '#2b3350', 1.2);
+    oval(g, 3.5 - walk * 1.4, 16, 3.2, 1.8, '#2b3350', 1.2);
+
+    // 斗篷与腰带
+    poly(g, [[-8, -1], [8, -1], [7.5, 11], [0, 14], [-7.5, 11]], C.accent, 2.1);
+    g.beginPath(); g.moveTo(-4, 1); g.quadraticCurveTo(-2, 7, -1, 12);
+    g.strokeStyle = 'rgba(255,255,255,.32)'; g.lineWidth = 1.4; g.stroke();
+    g.fillStyle = '#2b3350'; g.fillRect(-7, 4.5, 14, 2.8);
+    g.fillStyle = '#ffd166'; g.fillRect(-1.8, 4.3, 3.6, 3.2);
+
+    // 手臂与法杖（跟随瞄准方向）
+    g.save(); g.rotate(ang);
+    g.lineCap = 'round';
+    g.strokeStyle = OUTLINE; g.lineWidth = 5.4;
+    g.beginPath(); g.moveTo(4, 0); g.lineTo(12 - kick, 0); g.stroke();
+    g.strokeStyle = SKIN; g.lineWidth = 3.2;
+    g.beginPath(); g.moveTo(4, 0); g.lineTo(12 - kick, 0); g.stroke();
+    g.strokeStyle = '#8b5a2b'; g.lineWidth = 3.1;
+    g.beginPath(); g.moveTo(9 - kick, 0); g.lineTo(21 - kick, 0); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = .8;
+    g.beginPath(); g.moveTo(10 - kick, -.9); g.lineTo(20 - kick, -.9); g.stroke();
+    g.save(); g.translate(22 - kick, 0); g.rotate(Math.PI / 4);
+    g.shadowColor = C.accent2; g.shadowBlur = 10;
+    poly(g, [[-3.6, -3.6], [3.6, -3.6], [3.6, 3.6], [-3.6, 3.6]], C.accent2, 1.6);
+    g.restore(); g.shadowBlur = 0;
+    g.restore();
+
+    // 头、头发、帽子
+    oval(g, 0, -9, 9.6, 9.4, SKIN, 2.1);
+    g.beginPath(); g.arc(0, -9, 9.6, Math.PI * 1.03, Math.PI * 1.97);
+    g.lineTo(7.2, -10); g.quadraticCurveTo(0, -15.4, -7.2, -10); g.closePath();
+    shape(g, HAIR, 1.4);
+    poly(g, [[-10, -14], [10, -14], [6, -22], [-5, -22]], C.accent2, 2);
+    poly(g, [[-12, -14], [12, -14], [10, -11.4], [-10, -11.4]], C.accent, 2);
+    oval(g, 0, -18, 2.2, 2.2, '#ffd166', 1.2);
+
+    // 表情：瞳孔朝瞄准方向
+    const lx = Math.cos(ang), ly = Math.sin(ang);
+    oval(g, -3.7 + lx * 1.2, -8.3 + ly * 1.2, 2.5, 2.8, '#fff', 1);
+    oval(g, 3.7 + lx * 1.2, -8.3 + ly * 1.2, 2.5, 2.8, '#fff', 1);
+    oval(g, -3.7 + lx * 2.1, -8.3 + ly * 2.1, 1.15, 1.35, '#1b2033', 0);
+    oval(g, 3.7 + lx * 2.1, -8.3 + ly * 2.1, 1.15, 1.35, '#1b2033', 0);
+    g.save(); g.globalAlpha = .32;
+    oval(g, -6.2, -4.8, 1.8, 1, '#f87171', 0); oval(g, 6.2, -4.8, 1.8, 1, '#f87171', 0);
+    g.restore();
+    g.beginPath(); g.arc(0, -5.1, 2.1, .25, Math.PI - .25);
+    g.strokeStyle = '#a8563a'; g.lineWidth = 1.1; g.stroke();
+
+    if (opt.hurt > 0) { g.globalAlpha = opt.hurt * .5; oval(g, 0, -6, 10, 10, '#fff', 0); }
+    g.restore();
+  }
+
+  // 怪物：四种造型各异的小怪，眼睛始终看向玩家
+  function drawMonster(g, e, tm, px, py) {
+    const s = e.r / 12 * 1.16;
+    const face = Math.atan2((py == null ? 0 : py) - e.y, (px == null ? 0 : px) - e.x);
+    const lx = Math.cos(face), ly = Math.sin(face);
+    const bob = Math.sin(tm / 1000 * 5 + e.x * .03) * 1.1;
+    const sq = (e.squash || 0) * Math.sin((e.hitT || 0) * Math.PI * 3);
+    const body = e.hitT > 0 ? '#ffffff' : e.color;
+    groundShadow(g, e.x, e.y + e.r * .85, s * 1.05);
+    g.save(); g.translate(e.x, e.y + bob * s);
+    g.scale((1 + sq * .3) * s, (1 - sq * .3) * s);
+
+    if (e.type === 'grunt') {
+      oval(g, -5, 7.6, 3.4, 2.1, '#5b46b8', 1.4);
+      oval(g, 5, 7.6, 3.4, 2.1, '#5b46b8', 1.4);
+      poly(g, [[-7, -7], [-9, -14], [-3, -9]], body, 1.6);
+      poly(g, [[7, -7], [9, -14], [3, -9]], body, 1.6);
+      oval(g, 0, 0, 11, 9.6, body, 2.2);
+      g.save(); g.globalAlpha = .3; oval(g, -4, -4.2, 3.6, 2, '#fff', 0); g.restore();
+      oval(g, -3.8 + lx * 1.2, -1.5 + ly * 1.2, 3, 3.2, '#fff', 1.2);
+      oval(g, 3.8 + lx * 1.2, -1.5 + ly * 1.2, 3, 3.2, '#fff', 1.2);
+      oval(g, -3.8 + lx * 2.2, -1.5 + ly * 2.2, 1.4, 1.6, '#1b2033', 0);
+      oval(g, 3.8 + lx * 2.2, -1.5 + ly * 2.2, 1.4, 1.6, '#1b2033', 0);
+      g.beginPath(); g.arc(0, 3, 3.2, 0, Math.PI); g.strokeStyle = '#2b3350'; g.lineWidth = 1.4; g.stroke();
+      poly(g, [[-2.4, 3], [0, 3], [-1.2, 5.5]], '#fff', .8);
+      poly(g, [[0, 3], [2.4, 3], [1.2, 5.5]], '#fff', .8);
+    } else if (e.type === 'runner') {
+      const wing = Math.sin(tm / 1000 * 18) * 3;
+      poly(g, [[-6, -2], [-14, -8 - wing], [-11, 2]], body, 1.5);
+      poly(g, [[6, -2], [14, -8 - wing], [11, 2]], body, 1.5);
+      poly(g, [[-6, -7], [-8, -14], [-2, -9]], body, 1.4);
+      poly(g, [[6, -7], [8, -14], [2, -9]], body, 1.4);
+      oval(g, 0, 0, 9, 8.6, body, 2);
+      oval(g, -3.3 + lx, -1.4 + ly, 2.6, 1.9, '#fff', 1);
+      oval(g, 3.3 + lx, -1.4 + ly, 2.6, 1.9, '#fff', 1);
+      oval(g, -3.3 + lx * 1.8, -1.4 + ly * 1.8, 1.1, 1.2, '#1b2033', 0);
+      oval(g, 3.3 + lx * 1.8, -1.4 + ly * 1.8, 1.1, 1.2, '#1b2033', 0);
+      g.beginPath(); g.arc(0, 2.6, 2, .2, Math.PI - .2);
+      g.strokeStyle = '#164e5a'; g.lineWidth = 1.2; g.stroke();
+    } else if (e.type === 'tank') {
+      oval(g, -10, 6, 4.2, 4.2, '#b8394f', 1.8);
+      oval(g, 10, 6, 4.2, 4.2, '#b8394f', 1.8);
+      g.beginPath(); g.roundRect(-11, -10, 22, 20, 5); shape(g, body, 2.2);
+      g.fillStyle = 'rgba(0,0,0,.16)'; g.fillRect(-10, -7, 20, 3);
+      oval(g, -8, -9, 4.5, 3, '#8f2d42', 1.6);
+      oval(g, 8, -9, 4.5, 3, '#8f2d42', 1.6);
+      g.strokeStyle = '#5c1a28'; g.lineWidth = 2.2; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(-6.5, -5); g.lineTo(-1.5, -3.4);
+      g.moveTo(6.5, -5); g.lineTo(1.5, -3.4); g.stroke();
+      oval(g, -4 + lx * 1.3, -1 + ly * 1.1, 2.6, 2.8, '#fff', 1.1);
+      oval(g, 4 + lx * 1.3, -1 + ly * 1.1, 2.6, 2.8, '#fff', 1.1);
+      oval(g, -4 + lx * 2.3, -1 + ly * 1.8, 1.2, 1.4, '#1b2033', 0);
+      oval(g, 4 + lx * 2.3, -1 + ly * 1.8, 1.2, 1.4, '#1b2033', 0);
+      g.beginPath(); g.ellipse(0, 5.4, 5, 2.8, 0, 0, Math.PI);
+      g.fillStyle = '#5c1a28'; g.fill();
+      poly(g, [[-3.4, 5], [-1, 5], [-2.2, 8]], '#fff', .8);
+      poly(g, [[1, 5], [3.4, 5], [2.2, 8]], '#fff', .8);
+    } else {
+      // boss：披风、双角、王冠、发光红眼
+      poly(g, [[-10, -4], [-19, 15], [19, 15], [10, -4]], '#7a3b0e', 2.2);
+      poly(g, [[-8, -9], [-13, -22], [-3, -12]], '#ffe0a0', 2);
+      poly(g, [[8, -9], [13, -22], [3, -12]], '#ffe0a0', 2);
+      poly(g, [[-8, -12], [-6, -19], [-2, -14], [0, -21], [2, -14], [6, -19], [8, -12]], '#ffd166', 1.8);
+      oval(g, 0, 0, 15, 13.5, body, 2.6);
+      g.save(); g.globalAlpha = .28; oval(g, -6, -6, 5, 3, '#fff', 0); g.restore();
+      g.shadowColor = '#ff3b3b'; g.shadowBlur = 8;
+      oval(g, -5 + lx * 1.8, -2 + ly * 1.3, 3.4, 2.8, '#ff4d4d', 1);
+      oval(g, 5 + lx * 1.8, -2 + ly * 1.3, 3.4, 2.8, '#ff4d4d', 1);
+      g.shadowBlur = 0;
+      oval(g, -5 + lx * 2.8, -2 + ly * 2.1, 1.2, 1.5, '#1b2033', 0);
+      oval(g, 5 + lx * 2.8, -2 + ly * 2.1, 1.2, 1.5, '#1b2033', 0);
+      g.beginPath(); g.ellipse(0, 6.4, 6, 3.6, 0, 0, Math.PI);
+      g.fillStyle = '#5c1a28'; g.fill();
+      poly(g, [[-4.4, 5.5], [-1, 5.5], [-2.7, 9.6]], '#fff', .8);
+      poly(g, [[1, 5.5], [4.4, 5.5], [2.7, 9.6]], '#fff', .8);
+      g.save(); g.globalAlpha = .28 + .14 * Math.sin(tm / 250);
+      g.strokeStyle = C.gold; g.lineWidth = 1.5; g.setLineDash([4, 6]);
+      g.beginPath(); g.arc(0, 0, 19, tm / 600, tm / 600 + Math.PI * 2); g.stroke();
+      g.restore();
+    }
+    g.restore();
+  }
+
+  // 头像与开始界面立绘
+  function drawAvatar() {
+    const g = $('hero-avatar').getContext('2d');
+    g.clearRect(0, 0, 96, 96);
+    g.save(); g.translate(48, 55); g.scale(2, 2);
+    drawHero(g, 0, 0, -.35, performance.now(), {});
+    g.restore();
+  }
+  function drawOvArt() {
+    const g = $('ov-art').getContext('2d');
+    g.clearRect(0, 0, 640, 200);
+    const tm = performance.now();
+    g.save(); g.translate(215, 116); g.scale(3.5, 3.5);
+    drawHero(g, 0, 0, -.25, tm, {});
+    g.restore();
+    g.font = 'bold 21px -apple-system, sans-serif'; g.textAlign = 'center';
+    g.fillStyle = C.muted; g.fillText('小 天', 215, 193);
+    const crew = [
+      { type: 'grunt', color: '#7c6cf0', r: 26, x: 395, y: 146, hitT: 0 },
+      { type: 'runner', color: '#35c6d6', r: 23, x: 472, y: 148, hitT: 0 },
+      { type: 'tank', color: '#ef5a72', r: 33, x: 555, y: 136, hitT: 0 },
+    ];
+    crew.forEach(m => drawMonster(g, m, tm, 215, 135));
+    g.font = 'bold 17px -apple-system, sans-serif';
+    g.fillStyle = C.muted; g.fillText('VS', 472, 193);
+    g.textAlign = 'start';
+  }
+
   // ---------- 渲染 ----------
   function render(now, realDt) {
     ctx.clearRect(0, 0, TUNE.W, TUNE.H);
     ctx.fillStyle = C.surface;
     ctx.fillRect(0, 0, TUNE.W, TUNE.H);
 
-    // 网格背景
-    ctx.strokeStyle = C.border;
-    ctx.globalAlpha = 0.35;
-    ctx.lineWidth = 1;
-    for (let x = 0; x < TUNE.W; x += 40) { ctx.beginPath(); ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, TUNE.H); ctx.stroke(); }
-    for (let y = 0; y < TUNE.H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y + .5); ctx.lineTo(TUNE.W, y + .5); ctx.stroke(); }
-    ctx.globalAlpha = 1;
+    // 石板地面 + 草丛 / 碎石 / 微光
+    const dark = document.documentElement.dataset.theme === 'dark' ||
+      (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
+    ctx.save();
+    ctx.fillStyle = C.border;
+    for (let gy = 0; gy < TUNE.H; gy += 72) {
+      for (let gx = (Math.floor(gy / 72) % 2) * 36; gx < TUNE.W; gx += 72) {
+        ctx.globalAlpha = .11;
+        ctx.fillRect(gx + 2, gy + 2, 68, 68);
+      }
+    }
+    ctx.globalAlpha = .2;
+    ctx.strokeStyle = C.border; ctx.lineWidth = 1;
+    for (let y = 0; y < TUNE.H; y += 72) {
+      ctx.beginPath(); ctx.moveTo(0, y + .5); ctx.lineTo(TUNE.W, y + .5); ctx.stroke();
+    }
+    for (const d of decor) {
+      const s = d.s;
+      if (d.k === 0) {
+        ctx.strokeStyle = dark ? C.accent2 : C.muted;
+        ctx.globalAlpha = dark ? .18 : .24;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(d.x - 4*s, d.y + 3*s); ctx.quadraticCurveTo(d.x - 5*s, d.y - 2*s, d.x - 6*s, d.y - 4*s);
+        ctx.moveTo(d.x, d.y + 3*s); ctx.quadraticCurveTo(d.x, d.y - 4*s, d.x + s, d.y - 6*s);
+        ctx.moveTo(d.x + 4*s, d.y + 3*s); ctx.quadraticCurveTo(d.x + 5*s, d.y - 2*s, d.x + 7*s, d.y - 4*s);
+        ctx.stroke();
+      } else if (d.k === 1) {
+        ctx.globalAlpha = dark ? .1 : .13;
+        ctx.fillStyle = C.muted;
+        ctx.beginPath(); ctx.ellipse(d.x, d.y, 5*s, 3*s, d.ph, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.globalAlpha = dark ? .32 : .4;
+        ctx.fillStyle = dark ? C.accent2 : '#fbbf24';
+        const r = 1.3*s;
+        ctx.beginPath();
+        ctx.moveTo(d.x, d.y - r*2); ctx.lineTo(d.x + r*.5, d.y - r*.5);
+        ctx.lineTo(d.x + r*2, d.y); ctx.lineTo(d.x + r*.5, d.y + r*.5);
+        ctx.lineTo(d.x, d.y + r*2); ctx.lineTo(d.x - r*.5, d.y + r*.5);
+        ctx.lineTo(d.x - r*2, d.y); ctx.lineTo(d.x - r*.5, d.y - r*.5);
+        ctx.closePath(); ctx.fill();
+      }
+    }
+    ctx.restore();
+    const vg = ctx.createRadialGradient(TUNE.W/2, TUNE.H/2, TUNE.H*.25, TUNE.W/2, TUNE.H/2, TUNE.W*.72);
+    vg.addColorStop(0, 'rgba(0,0,0,0)');
+    vg.addColorStop(1, dark ? 'rgba(0,0,0,.28)' : 'rgba(30,40,80,.07)');
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, TUNE.W, TUNE.H);
 
     // 震动（trauma^2，用真实时间衰减，正弦叠加避免随机抖动）
     trauma = Math.max(0, trauma - TUNE.TRAUMA_DECAY * realDt);
@@ -754,32 +1065,17 @@
     }
     ctx.shadowBlur = 0;
 
-    // 敌人
-    for (const e of enemies) {
-      const sq = e.squash * Math.sin(e.hitT * Math.PI * 3);
-      const sx = 1 + sq * 0.32, sy = 1 - sq * 0.32;
-      ctx.save();
-      ctx.translate(e.x, e.y);
-      ctx.scale(sx, sy);
-      ctx.fillStyle = e.hitT > 0 ? C.text : e.color;
-      ctx.shadowColor = e.color; ctx.shadowBlur = e.type === 'boss' ? 20 : 7;
-      ctx.beginPath(); ctx.arc(0, 0, e.r, 0, Math.PI * 2); ctx.fill();
-      ctx.shadowBlur = 0;
-      // 眼睛
-      const face = Math.atan2(P.y - e.y, P.x - e.x);
-      const ex = Math.cos(face) * e.r * 0.35, ey = Math.sin(face) * e.r * 0.35;
-      ctx.fillStyle = C.ink;
-      const er = e.r * 0.18;
-      ctx.beginPath(); ctx.arc(ex - e.r * 0.28, ey, er, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(ex + e.r * 0.28, ey, er, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-      // 血条（Boss / 受伤）
+    // 敌人：按 y 排序，近处角色覆盖远处角色
+    const drawList = [...enemies].sort((a, b) => a.y - b.y);
+    for (const e of drawList) {
+      drawMonster(ctx, e, now, P.x, P.y);
       if (e.type === 'boss' || e.hp < e.maxHp) {
-        const w = e.r * 2.2, ratio = Math.max(0, e.hp / e.maxHp);
-        ctx.fillStyle = C.border;
-        ctx.fillRect(e.x - w / 2, e.y - e.r - 12, w, 4);
+        const w = e.r * 2.4, ratio = Math.max(0, e.hp / e.maxHp);
+        const by = e.y - e.r - (e.type === 'boss' ? 34 : 15);
+        ctx.fillStyle = 'rgba(20,24,42,.55)';
+        ctx.beginPath(); ctx.roundRect(e.x - w/2 - 1, by - 1, w + 2, 6, 3); ctx.fill();
         ctx.fillStyle = C.hp;
-        ctx.fillRect(e.x - w / 2, e.y - e.r - 12, w * ratio, 4);
+        ctx.beginPath(); ctx.roundRect(e.x - w/2, by, Math.max(1, w * ratio), 4, 2); ctx.fill();
       }
     }
 
@@ -796,23 +1092,13 @@
     }
     ctx.shadowBlur = 0;
 
-    // 玩家
+    // 玩家：戴帽子的小天，手持发光法杖
+    fireFlash = Math.max(0, fireFlash - realDt * 8);
     if (state !== 'dead') {
-      const inv = iframe > 0 && Math.floor(now / 90) % 2 === 0;
-      ctx.save();
-      ctx.translate(P.x, P.y);
-      const sq = P.squash * Math.sin((1 - P.squash / 0.5) * Math.PI);
-      ctx.scale(1 + sq * 0.3, 1 - sq * 0.3);
-      ctx.globalAlpha = inv ? 0.45 : 1;
-      ctx.fillStyle = C.accent;
-      ctx.shadowColor = C.accent; ctx.shadowBlur = 14;
-      ctx.beginPath(); ctx.arc(0, 0, TUNE.PLAYER_R, 0, Math.PI * 2); ctx.fill();
-      ctx.shadowBlur = 0;
-      // 朝向
-      ctx.rotate(Math.atan2(aim.y, aim.x));
-      ctx.fillStyle = C.ink;
-      ctx.beginPath(); ctx.arc(TUNE.PLAYER_R * 0.45, 0, 2.8, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
+      drawHero(ctx, P.x, P.y, Math.atan2(aim.y, aim.x), now, {
+        s: 1.5, moving: movingNow && state === 'play', fire: fireFlash,
+        squash: P.squash, inv: iframe > 0,
+      });
     }
 
     // 粒子
@@ -905,9 +1191,23 @@
     setElapsed: (s) => { elapsed = s; },
   };
 
+  // 按容器剩余空间缩放画布，避免手机上被压缩成一条
+  function fitCanvas() {
+    const stage = $('stage');
+    const availW = stage.clientWidth - 4, availH = stage.clientHeight - 4;
+    if (availW <= 0 || availH <= 0) return;
+    const ratio = TUNE.W / TUNE.H;
+    let w = availW, h = w / ratio;
+    if (h > availH) { h = availH; w = h * ratio; }
+    cv.style.width = Math.floor(w) + 'px';
+    cv.style.height = Math.floor(h) + 'px';
+  }
+  window.addEventListener('resize', fitCanvas);
+
   // 初始
   refreshColors();
   reset();
+  fitCanvas();
   requestAnimationFrame((t) => { lastFrame = t; loop(t); });
 })();
 </script>
