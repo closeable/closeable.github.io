@@ -537,9 +537,82 @@ function blobPath(x,y,r,t,seed,pop){
   ctx.closePath();
 }
 function circle(x,y,r){ ctx.beginPath();ctx.arc(x,y,r,0,6.2832);ctx.fill(); }
-function drawCell(x,y,r,hue,seed,pop,t,face,isPlayer){
+// ---- character face helpers (drawn in local space: +x = facing direction) ----
+function faceEye(lx,ly,er,look,mood){
+  ctx.lineCap="round";
+  if(mood==="excited"){ // happy squint ^ ^
+    ctx.strokeStyle="#0a1226"; ctx.lineWidth=Math.max(1.6,er*.34);
+    ctx.beginPath();
+    ctx.moveTo(lx-er*.9,ly+er*.35);
+    ctx.quadraticCurveTo(lx,ly-er*.85,lx+er*.9,ly+er*.35);
+    ctx.stroke(); return;
+  }
+  if(mood==="hurt"){ // X X
+    ctx.strokeStyle="#0a1226"; ctx.lineWidth=Math.max(1.5,er*.3);
+    ctx.beginPath();
+    ctx.moveTo(lx-er*.75,ly-er*.75); ctx.lineTo(lx+er*.75,ly+er*.75);
+    ctx.moveTo(lx+er*.75,ly-er*.75); ctx.lineTo(lx-er*.75,ly+er*.75);
+    ctx.stroke(); return;
+  }
+  const squish=mood==="nervous"?0.7:1;
+  ctx.fillStyle="#f6fcff";
+  ctx.beginPath(); ctx.ellipse(lx,ly,er,er*squish,0,0,6.2832); ctx.fill();
+  ctx.fillStyle="#0a1226";
+  ctx.beginPath(); ctx.arc(lx+look,ly+er*.06,mood==="nervous"?er*.34:er*.5,0,6.2832); ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,.92)";
+  ctx.beginPath(); ctx.arc(lx+look-er*.22,ly-er*.26,Math.max(1,er*.2),0,6.2832); ctx.fill();
+}
+function faceMouth(mx,my,w,h,mood){
+  ctx.lineCap="round"; ctx.lineJoin="round";
+  if(mood==="excited"){ // wide open grin + tongue
+    ctx.fillStyle="#3a0f22";
+    ctx.beginPath(); ctx.moveTo(mx-w*.5,my);
+    ctx.quadraticCurveTo(mx,my+h*1.7,mx+w*.5,my); ctx.closePath(); ctx.fill();
+    ctx.fillStyle="#ff8fab";
+    ctx.beginPath(); ctx.ellipse(mx,my+h*.95,w*.3,h*.55,0,0,6.2832); ctx.fill();
+    return;
+  }
+  if(mood==="eat"||mood==="hurt"){ // chomp / shocked O
+    ctx.fillStyle="#3a0f22";
+    ctx.beginPath(); ctx.ellipse(mx,my+h*.35,w*.34,h*.85,0,0,6.2832); ctx.fill();
+    if(mood==="eat"){
+      ctx.fillStyle="#ff8fab";
+      ctx.beginPath(); ctx.ellipse(mx,my+h*.8,w*.2,h*.35,0,0,6.2832); ctx.fill();
+    }
+    return;
+  }
+  if(mood==="nervous"){ // wavy trembling mouth
+    ctx.strokeStyle="#0a1226"; ctx.lineWidth=Math.max(1.2,h*.18);
+    ctx.beginPath();
+    ctx.moveTo(mx-w*.32,my); ctx.lineTo(mx-w*.11,my+h*.4);
+    ctx.lineTo(mx+w*.11,my-h*.15); ctx.lineTo(mx+w*.32,my+h*.3);
+    ctx.stroke(); return;
+  }
+  ctx.strokeStyle="#0a1226"; ctx.lineWidth=Math.max(1.2,h*.2); // idle smile
+  ctx.beginPath(); ctx.moveTo(mx-w*.5,my);
+  ctx.quadraticCurveTo(mx,my+h*1.05,mx+w*.5,my); ctx.stroke();
+}
+function drawCrown(x,y,r,pop){
+  const cw=clamp(r*.52,14,140), ch=cw*.62, cy=y-r*.8*pop;
   ctx.save();
-  ctx.shadowColor=`hsla(${hue},95%,65%,.55)`; ctx.shadowBlur=Math.min(28,r*0.9);
+  ctx.fillStyle="#ffd166"; ctx.strokeStyle="rgba(120,72,10,.9)";
+  ctx.lineWidth=Math.max(1,1.4/cam.zoom);
+  ctx.beginPath();
+  ctx.moveTo(x-cw*.5,cy+ch*.34); ctx.lineTo(x-cw*.5,cy-ch*.28);
+  ctx.lineTo(x-cw*.25,cy+ch*.04); ctx.lineTo(x,cy-ch*.5);
+  ctx.lineTo(x+cw*.25,cy+ch*.04); ctx.lineTo(x+cw*.5,cy-ch*.28);
+  ctx.lineTo(x+cw*.5,cy+ch*.34); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle="#ff5e8a"; circle(x,cy+ch*.06,Math.max(1.6,cw*.055));
+  ctx.fillStyle="#67e8f9";
+  circle(x-cw*.3,cy+ch*.06,Math.max(1.2,cw*.035));
+  circle(x+cw*.3,cy+ch*.06,Math.max(1.2,cw*.035));
+  ctx.restore();
+}
+function drawCell(x,y,r,hue,seed,pop,t,face,isPlayer,mood){
+  mood=mood||"idle"; face=face||0;
+  ctx.save();
+  // single capped glow pass (no per-feature shadowBlur, cheap at large r)
+  ctx.shadowColor=`hsla(${hue},95%,65%,.55)`; ctx.shadowBlur=Math.min(22,r*0.7);
   const g=ctx.createRadialGradient(x-r*.3,y-r*.3,r*.1,x,y,r);
   g.addColorStop(0,`hsla(${hue},95%,78%,.96)`);
   g.addColorStop(.6,`hsla(${hue},82%,54%,.92)`);
@@ -550,23 +623,56 @@ function drawCell(x,y,r,hue,seed,pop,t,face,isPlayer){
   ctx.strokeStyle=isPlayer?"rgba(255,255,255,.9)":`hsla(${hue},90%,82%,.5)`;
   ctx.lineWidth=(isPlayer?2.2:1.2)/cam.zoom;
   blobPath(x,y,r,t,seed,pop); ctx.stroke();
-  // nucleus
+  // nucleus + sheen (preserved look)
   ctx.fillStyle=`hsla(${hue},70%,24%,.42)`;
   circle(x+Math.cos(face)*r*.06,y+Math.sin(face)*r*.06,r*.42);
   ctx.fillStyle="rgba(255,255,255,.22)";
   circle(x-r*.28,y-r*.3,r*.16);
-  // eyes
-  if(r>10){
-    const ex=Math.cos(face)*r*.26,ey=Math.sin(face)*r*.26;
-    const px=-Math.sin(face),py=Math.cos(face);
-    const er=clamp(r*.13,2.2,9);
-    for(const side of [-1,1]){
-      const xx=x+ex+px*side*r*.32,yy=y+ey+py*side*r*.32;
-      ctx.fillStyle="#f6fcff"; circle(xx,yy,er);
-      ctx.fillStyle="#0a1226";
-      circle(xx+Math.cos(face)*er*.38,yy+Math.sin(face)*er*.38,er*.52);
+  // evolution silhouette: 0 = cyclops cell, 1 = smiling buddy, 2 = crowned boss
+  const stage=r<30?0:(r<=80?1:2);
+  if(stage===2) drawCrown(x,y,r,pop);
+  ctx.save();
+  ctx.translate(x,y); ctx.rotate(face);
+  const look=mood==="nervous"?-r*.02:(mood==="excited"?0:r*.028);
+  if(stage===0){
+    const er=clamp(r*.32,3.5,11);
+    faceEye(r*.08,0,er,look,mood);
+    faceMouth(r*.62,0,clamp(r*.22,3,10),clamp(r*.1,1.6,5),mood);
+  }else{
+    const er=clamp(r*.115,3,20), ex=r*.22, ey=r*.3;
+    ctx.fillStyle="rgba(255,120,150,.25)"; // cheeks
+    ctx.beginPath(); ctx.ellipse(r*.34,ey*1.45,er*.9,er*.5,0,0,6.2832); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(r*.34,-ey*1.45,er*.9,er*.5,0,0,6.2832); ctx.fill();
+    for(const s of [-1,1]) faceEye(ex,s*ey,er,look,mood);
+    if(stage===2){ // expressive brows on the boss form
+      const tilt=mood==="nervous"?-0.22:(mood==="excited"?0.18:0.04);
+      ctx.strokeStyle="rgba(10,18,38,.62)"; ctx.lineWidth=Math.max(1.2,er*.16);
+      for(const s of [-1,1]){
+        ctx.beginPath();
+        ctx.moveTo(ex-er*.7,s*(ey+er*.8));
+        ctx.lineTo(ex+er*.7,s*(ey+er*1.05+tilt*er));
+        ctx.stroke();
+      }
+    }
+    faceMouth(r*.54,0,clamp(r*.38,6,90),clamp(r*.16,2.5,24),mood);
+    if(mood==="nervous"){ // sweat drop
+      ctx.fillStyle="rgba(150,220,255,.9)";
+      ctx.beginPath(); ctx.ellipse(-r*.06,-r*.44,Math.max(1.4,er*.18),Math.max(2,er*.28),0,0,6.2832); ctx.fill();
+    }
+    if(mood==="excited"){ // sparkles
+      ctx.fillStyle="rgba(255,236,140,.95)";
+      for(const s of [-1,1]){
+        const sx=-r*.02,sy=s*r*.54;
+        ctx.beginPath();
+        ctx.moveTo(sx,sy-er*.5); ctx.lineTo(sx+er*.16,sy-er*.16);
+        ctx.lineTo(sx+er*.5,sy); ctx.lineTo(sx+er*.16,sy+er*.16);
+        ctx.lineTo(sx,sy+er*.5); ctx.lineTo(sx-er*.16,sy+er*.16);
+        ctx.lineTo(sx-er*.5,sy); ctx.lineTo(sx-er*.16,sy-er*.16);
+        ctx.closePath(); ctx.fill();
+      }
     }
   }
+  ctx.restore();
   ctx.restore();
 }
 function draw(){
@@ -605,15 +711,28 @@ function draw(){
     ctx.beginPath();ctx.arc(r.x,r.y,r.r,0,6.28);ctx.stroke();
   }
   ctx.globalAlpha=1;
-  for(const b of bots) drawCell(b.x,b.y,b.r,b.hue,b.seed,b.pop,t,b.face,false);
+  // read-only mood probing for expressions (drawing only, no gameplay impact)
+  let pm="idle";
+  if(state.phase==="dying") pm="hurt";
+  else if(state.combo>=2&&state.comboTimer>0) pm="excited";
+  else if(player.pop>1.06) pm="eat";
+  else{
+    for(const b of bots){
+      if(b.r>player.r*1.12&&Math.hypot(b.x-player.x,b.y-player.y)<b.r+player.r+140){ pm="nervous"; break; }
+    }
+  }
+  for(const b of bots){
+    const bm=b.pop>1.06?"eat":(b.state==="CHASE"?"excited":(b.state==="FLEE"?"nervous":"idle"));
+    drawCell(b.x,b.y,b.r,b.hue,b.seed,b.pop,t,b.face,false,bm);
+  }
   if(state.phase==="dying"){
     ctx.save();
     ctx.globalAlpha=Math.max(0,clamp((state.dyingT||0)/0.8,0,1));
     const shrink=0.4+0.6*clamp((state.dyingT||0)/0.8,0,1);
-    drawCell(player.x,player.y,player.r*shrink,190,player.seed,player.pop,t,player.face,true);
+    drawCell(player.x,player.y,player.r*shrink,190,player.seed,player.pop,t,player.face,true,pm);
     ctx.restore();
   }else{
-    drawCell(player.x,player.y,player.r,190,player.seed,player.pop,t,player.face,true);
+    drawCell(player.x,player.y,player.r,190,player.seed,player.pop,t,player.face,true,pm);
   }
   // particles
   for(const p of parts){

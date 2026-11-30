@@ -56,6 +56,7 @@
     white-space: nowrap;
   }
   .hud .pill.turn-ai { color: var(--accent); border-color: var(--accent); }
+  .hud .vs-ava { width: 40px; height: 40px; flex: none; display: block; border-radius: 50%; }
   .hud .grow { flex: 1; }
   .hud button {
     padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 600;
@@ -121,7 +122,9 @@
 </head>
 <body>
   <div class="hud">
+    <canvas class="vs-ava" id="ava-black" width="40" height="40" title="你 · 小天（执黑）"></canvas>
     <span class="pill" id="status">执黑先行</span>
+    <canvas class="vs-ava" id="ava-white" width="40" height="40" title="AI · 白猫（执白）"></canvas>
     <span class="grow"></span>
     <button id="undo-btn" disabled>↩ 悔棋</button>
     <button id="music-btn" title="背景音乐">🎵</button>
@@ -177,6 +180,8 @@
   const recRow = document.getElementById('rec-row');
   const againBtn = document.getElementById('again-btn');
   const rediffBtn = document.getElementById('rediff-btn');
+  const avaBlack = document.getElementById('ava-black');
+  const avaWhite = document.getElementById('ava-white');
 
   // ---------- 状态 ----------
   let board = new Uint8Array(N * N);
@@ -217,6 +222,8 @@
     if (e && e.data && e.data.type === 'theme') {
       document.documentElement.dataset.theme = e.data.theme;
       refreshColors();
+      avatarState = 'init';   // 换肤后强制 HUD 头像按新配色重绘
+      updateAvatars();
     }
   });
   refreshColors();
@@ -235,6 +242,7 @@
     cv.width = SIZE * dpr; cv.height = SIZE * dpr;
     cv.style.width = SIZE + 'px'; cv.style.height = SIZE + 'px';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    setupAvatars();
     draw();
   }
   window.addEventListener('resize', fit);
@@ -439,53 +447,158 @@
       ctx.fillStyle = `rgba(${flashColor},${Math.max(0, flash) * 0.42})`;
       ctx.fillRect(0, 0, SIZE, SIZE);
     }
+    updateAvatars();
+  }
+
+  // 角色美术配色：与 survivor 的小天保持呼应
+  const OUTLINE = 'rgba(20,24,42,.82)';
+  const SKIN = '#ffd9ac';
+  const HAIR = '#2b3350';
+
+  function gFillStroke(g, fill, lw) {
+    g.fillStyle = fill; g.fill();
+    if (lw > 0) { g.lineWidth = lw; g.strokeStyle = OUTLINE; g.lineJoin = 'round'; g.stroke(); }
+  }
+  function gOval(g, cx, cy, rx, ry, fill, lw) {
+    g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, TAU); gFillStroke(g, fill, lw);
+  }
+  function gPoly(g, pts, fill, lw) {
+    g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+    g.closePath(); gFillStroke(g, fill, lw);
+  }
+
+  // 石体底：保留原有质感（投影 + 径向渐变 + 高光 + 边缘反光 + 描边），仅把 ctx 改为入参
+  function stoneBase(g, cx, cy, r, p) {
+    const hi = p === BLACK ? C.bh : C.wh;
+    const lo = p === BLACK ? C.bl : C.wl;
+
+    g.save();
+    g.shadowColor = p === BLACK ? 'rgba(3,6,12,.55)' : 'rgba(12,18,32,.35)';
+    g.shadowBlur = r * 0.7;
+    g.shadowOffsetY = r * 0.3;
+    g.fillStyle = lo;
+    g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fill();
+    g.restore();
+
+    const grad = g.createRadialGradient(cx - r * 0.4, cy - r * 0.46, r * 0.05, cx + r * 0.16, cy + r * 0.22, r * 1.08);
+    grad.addColorStop(0, hi);
+    grad.addColorStop(0.5, p === BLACK ? C.bm : C.wm);
+    grad.addColorStop(1, lo);
+    g.fillStyle = grad;
+    g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fill();
+
+    g.fillStyle = p === BLACK ? 'rgba(190,205,235,.34)' : 'rgba(255,255,255,1)';
+    g.beginPath(); g.ellipse(cx - r * 0.34, cy - r * 0.42, r * 0.24, r * 0.15, -0.62, 0, TAU); g.fill();
+    g.fillStyle = p === BLACK ? 'rgba(235,242,255,.45)' : 'rgba(255,255,255,.9)';
+    g.beginPath(); g.arc(cx - r * 0.46, cy - r * 0.2, r * 0.075, 0, TAU); g.fill();
+
+    g.strokeStyle = p === BLACK ? 'rgba(150,172,214,.20)' : 'rgba(255,255,255,.55)';
+    g.lineWidth = 1.4; g.beginPath(); g.arc(cx, cy, r - 1, 0, TAU); g.stroke();
+    g.strokeStyle = p === BLACK ? 'rgba(186,205,240,.42)' : 'rgba(255,255,255,.9)';
+    g.lineWidth = 1.6; g.beginPath(); g.arc(cx, cy, r - 1, 0.14 * Math.PI, 0.86 * Math.PI); g.stroke();
+
+    g.strokeStyle = p === BLACK ? 'rgba(0,0,0,.62)' : 'rgba(88,102,126,.42)';
+    g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.stroke();
+  }
+
+  // 角色面部：黑子=戴帽子的小天，白子=白猫。五官按 r 等比，16px 半径下清晰可辨。
+  function character(g, cx, cy, r, p) {
+    const lw = Math.max(0.9, r * 0.06);
+    if (p === BLACK) {
+      // 小天：暖肤色脸，外圈保留深色石体 → 整体仍辨为「黑」
+      gOval(g, cx, cy + r * 0.05, r * 0.68, r * 0.62, SKIN, lw);
+      // 刘海
+      g.beginPath();
+      g.arc(cx, cy + r * 0.02, r * 0.6, Math.PI * 1.05, Math.PI * 1.95);
+      g.lineTo(cx + r * 0.5, cy - r * 0.08);
+      g.quadraticCurveTo(cx, cy - r * 0.4, cx - r * 0.5, cy - r * 0.08);
+      g.closePath();
+      gFillStroke(g, HAIR, 0);
+      // 帽子：深蓝帽身 + accent 帽檐 + 金色帽徽（呼应 survivor 的小天）
+      gPoly(g, [[cx - r*0.6, cy - r*0.2], [cx + r*0.6, cy - r*0.2],
+                [cx + r*0.4, cy - r*0.78], [cx - r*0.38, cy - r*0.78]], '#3b4566', lw);
+      gPoly(g, [[cx - r*0.72, cy - r*0.2], [cx + r*0.72, cy - r*0.2],
+                [cx + r*0.64, cy - r*0.02], [cx - r*0.64, cy - r*0.02]], C.accent, lw);
+      gOval(g, cx, cy - r*0.63, r*0.1, r*0.1, '#ffd166', 0);
+      // 眼睛
+      gOval(g, cx - r*0.28, cy + r*0.06, r*0.17, r*0.2, '#fff', lw * 0.7);
+      gOval(g, cx + r*0.28, cy + r*0.06, r*0.17, r*0.2, '#fff', lw * 0.7);
+      gOval(g, cx - r*0.26, cy + r*0.08, r*0.085, r*0.105, '#1b2033', 0);
+      gOval(g, cx + r*0.26, cy + r*0.08, r*0.085, r*0.105, '#1b2033', 0);
+      // 腮红
+      g.save(); g.globalAlpha = .38;
+      gOval(g, cx - r*0.46, cy + r*0.28, r*0.13, r*0.07, '#f87171', 0);
+      gOval(g, cx + r*0.46, cy + r*0.28, r*0.13, r*0.07, '#f87171', 0);
+      g.restore();
+      // 微笑
+      g.beginPath(); g.arc(cx, cy + r*0.2, r*0.16, 0.25, Math.PI - 0.25);
+      g.strokeStyle = '#a8563a'; g.lineWidth = lw; g.lineCap = 'round'; g.stroke();
+    } else {
+      // 白猫：亮白脸 + 粉耳 + 深色猫眼 + 胡须 → 整体辨为「白」
+      gPoly(g, [[cx - r*0.58, cy - r*0.2], [cx - r*0.6, cy - r*0.76], [cx - r*0.16, cy - r*0.42]], C.wh, lw);
+      gPoly(g, [[cx + r*0.58, cy - r*0.2], [cx + r*0.6, cy - r*0.76], [cx + r*0.16, cy - r*0.42]], C.wh, lw);
+      gPoly(g, [[cx - r*0.48, cy - r*0.3], [cx - r*0.5, cy - r*0.63], [cx - r*0.24, cy - r*0.42]], '#f4a6b8', 0);
+      gPoly(g, [[cx + r*0.48, cy - r*0.3], [cx + r*0.5, cy - r*0.63], [cx + r*0.24, cy - r*0.42]], '#f4a6b8', 0);
+      gOval(g, cx, cy + r*0.04, r*0.66, r*0.6, '#fbfcff', lw);
+      gOval(g, cx - r*0.27, cy + r*0.02, r*0.15, r*0.18, HAIR, 0);
+      gOval(g, cx + r*0.27, cy + r*0.02, r*0.15, r*0.18, HAIR, 0);
+      gOval(g, cx - r*0.23, cy - r*0.04, r*0.05, r*0.06, '#fff', 0);
+      gOval(g, cx + r*0.31, cy - r*0.04, r*0.05, r*0.06, '#fff', 0);
+      gPoly(g, [[cx - r*0.08, cy + r*0.19], [cx + r*0.08, cy + r*0.19], [cx, cy + r*0.29]], '#f4729b', 0);
+      g.beginPath();
+      g.moveTo(cx, cy + r*0.29); g.lineTo(cx, cy + r*0.38);
+      g.moveTo(cx - r*0.02, cy + r*0.38); g.quadraticCurveTo(cx - r*0.14, cy + r*0.46, cx - r*0.2, cy + r*0.34);
+      g.moveTo(cx + r*0.02, cy + r*0.38); g.quadraticCurveTo(cx + r*0.14, cy + r*0.46, cx + r*0.2, cy + r*0.34);
+      g.strokeStyle = HAIR; g.lineWidth = Math.max(0.8, r*0.05); g.lineCap = 'round'; g.stroke();
+      g.strokeStyle = HAIR; g.lineWidth = Math.max(0.8, r*0.045);
+      g.beginPath();
+      g.moveTo(cx - r*0.3, cy + r*0.22); g.lineTo(cx - r*0.64, cy + r*0.16);
+      g.moveTo(cx - r*0.3, cy + r*0.32); g.lineTo(cx - r*0.62, cy + r*0.36);
+      g.moveTo(cx + r*0.3, cy + r*0.22); g.lineTo(cx + r*0.64, cy + r*0.16);
+      g.moveTo(cx + r*0.3, cy + r*0.32); g.lineTo(cx + r*0.62, cy + r*0.36);
+      g.stroke();
+    }
   }
 
   function drawStone(x, y, p, scale) {
     const cx = px(x), cy = px(y), r = CELL * 0.455 * (scale || 1);
-    const hi = p === BLACK ? C.bh : C.wh;
-    const lo = p === BLACK ? C.bl : C.wl;
-
-    // 投影（贴着棋盘的接触阴影）
-    ctx.save();
-    ctx.shadowColor = p === BLACK ? 'rgba(3,6,12,.55)' : 'rgba(12,18,32,.35)';
-    ctx.shadowBlur = r * 0.7;
-    ctx.shadowOffsetY = r * 0.3;
-    ctx.fillStyle = lo;
-    ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.fill();
-    ctx.restore();
-
-    // 石体：左上高光 → 右下暗部
-    const g = ctx.createRadialGradient(cx - r * 0.4, cy - r * 0.46, r * 0.05, cx + r * 0.16, cy + r * 0.22, r * 1.08);
-    g.addColorStop(0, hi);
-    g.addColorStop(0.5, p === BLACK ? C.bm : C.wm);
-    g.addColorStop(1, lo);
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.fill();
-
-    // 高光：一大一小
-    ctx.fillStyle = p === BLACK ? 'rgba(190,205,235,.34)' : 'rgba(255,255,255,1)';
-    ctx.beginPath();
-    ctx.ellipse(cx - r * 0.34, cy - r * 0.42, r * 0.24, r * 0.15, -0.62, 0, TAU);
-    ctx.fill();
-    ctx.fillStyle = p === BLACK ? 'rgba(235,242,255,.45)' : 'rgba(255,255,255,.9)';
-    ctx.beginPath();
-    ctx.arc(cx - r * 0.46, cy - r * 0.2, r * 0.075, 0, TAU);
-    ctx.fill();
-
-    // 边缘反光：整圈微光 + 下半弧更亮
-    ctx.strokeStyle = p === BLACK ? 'rgba(150,172,214,.20)' : 'rgba(255,255,255,.55)';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.arc(cx, cy, r - 1, 0, TAU); ctx.stroke();
-    ctx.strokeStyle = p === BLACK ? 'rgba(186,205,240,.42)' : 'rgba(255,255,255,.9)';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.arc(cx, cy, r - 1, 0.14 * Math.PI, 0.86 * Math.PI); ctx.stroke();
-
-    // 外沿描边
-    ctx.strokeStyle = p === BLACK ? 'rgba(0,0,0,.62)' : 'rgba(88,102,126,.42)';
-    ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.stroke();
+    stoneBase(ctx, cx, cy, r, p);
+    character(ctx, cx, cy, r, p);
   }
+
+  // HUD 对战头像：复用同一套角色绘制；仅在回合变化时重绘，不进每帧路径
+  const AVA = 40;
+  let avatarState = 'init';
+  function setupAvatars() {
+    for (const c of [avaBlack, avaWhite]) {
+      c.width = AVA * dpr; c.height = AVA * dpr;
+      c.style.width = AVA + 'px'; c.style.height = AVA + 'px';
+    }
+    avatarState = 'init';
+  }
+  function paintAvatar(c, p, active) {
+    const g = c.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, AVA, AVA);
+    const cx = AVA / 2, cy = AVA / 2, r = AVA * 0.42;
+    if (active) {
+      // 当前回合：外圈光环（不用 shadowBlur）
+      g.beginPath(); g.arc(cx, cy, r + 3, 0, TAU);
+      g.strokeStyle = p === BLACK ? C.accent : C.danger;
+      g.lineWidth = 2.4; g.globalAlpha = .9; g.stroke(); g.globalAlpha = 1;
+    }
+    stoneBase(g, cx, cy, r, p);
+    character(g, cx, cy, r, p);
+  }
+  function updateAvatars() {
+    const st = state === 'human' ? 'black' : state === 'thinking' ? 'white' : 'none';
+    if (st === avatarState) return;
+    avatarState = st;
+    paintAvatar(avaBlack, BLACK, st === 'black');
+    paintAvatar(avaWhite, WHITE, st === 'white');
+  }
+
   function roundRect(x, y, w, h, r) {
     ctx.beginPath();
     ctx.moveTo(x + r, y);
