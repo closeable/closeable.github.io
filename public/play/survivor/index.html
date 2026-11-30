@@ -204,11 +204,14 @@
   const TUNE = {
     W: 960, H: 540,
     PLAYER_SPEED: 178, PLAYER_R: 13, MAX_HP: 100,
-    FIRE_BASE: 0.62, FIRE_MIN: 0.14, BULLET_SPEED: 430, BULLET_DMG: 14, BULLET_R: 5,
+    FIRE_BASE: 0.30, FIRE_MIN: 0.09, BULLET_SPEED: 500, BULLET_DMG: 10, BULLET_R: 5.5,
     PICKUP_R: 62, MAGNET_SPEED: 340,
-    SPAWN_BASE: 1.05, SPAWN_MIN: 0.16, WAVE_SEC: 18, BOSS_SEC: 60,
+    SPAWN_BASE: 0.82, SPAWN_MIN: 0.13, WAVE_SEC: 18, BOSS_SEC: 60,
     IFRAME: 0.65, INVULN_START: 1.2,
     TRAUMA_DECAY: 1.7, SHAKE_MAX: 15,
+    // 霓虹弹幕
+    NEON: '#38e8ff', NEON2: '#7c6cff', NEON_PINK: '#ff4fd8',
+    TRAIL_LEN: 14, RING_LIFE: 0.42,
   };
 
   const cv = document.getElementById('cv');
@@ -311,7 +314,16 @@
   // ----------  Juice：震动 / 顿帧 / 闪光 / 粒子 / 飘字 ----------
   let trauma = 0, shakeT = 0, flashT = 0, flashColor = '255,255,255';
   let freezeUntil = 0, zoomPop = 0;
-  let particles = [], floats = [];
+  let particles = [], floats = [], rings = [], sparks = [];
+
+  // 霓虹冲击波：击杀 / 暴击时扩散的光环
+  function ring(x, y, color, maxR, big) {
+    rings.push({ x, y, color, r: 4, maxR, t: 0, life: big ? 0.55 : TUNE.RING_LIFE, big: !!big });
+  }
+  // 高速粒子（弹道火花），带拖尾
+  function spark(x, y, vx, vy, color, life) {
+    sparks.push({ x, y, vx, vy, color, t: 0, life: life || 0.3 });
+  }
 
   function addTrauma(v) { trauma = Math.min(1, trauma + v * (reduceShake ? 0.28 : 1)); }
   function hitStop(ms) { const t = performance.now() + ms; if (t > freezeUntil) freezeUntil = t; }
@@ -340,10 +352,13 @@
   function feedback(tier, x, y, color) {
     if (tier === 'small') {
       addTrauma(0.08); burst(x, y, color, 4, 90);
+      ring(x, y, color, 18);
     } else if (tier === 'medium') {
       addTrauma(0.30); hitStop(45); burst(x, y, color, 9, 160); pop(0.05);
+      ring(x, y, color, 40);
     } else if (tier === 'large') {
       addTrauma(0.95); hitStop(120); burst(x, y, color, 34, 260); pop(0.14);
+      ring(x, y, color, 92, true); ring(x, y, '#ffffff', 58, true);
       flash(hexToRGB(color), 0.42);
     }
   }
@@ -356,7 +371,7 @@
 
   // ---------- 升级池 ----------
   const UPGRADES = [
-    { id: 'multi', ic: '🎯', nm: '多重射击', ds: '每次多射出一发', max: 4,
+    { id: 'multi', ic: '🎯', nm: '多重射击', ds: '每次多射出一发', max: 7,
       apply: (p) => { p.projectiles++; } },
     { id: 'damage', ic: '💥', nm: '攻击强化', ds: '子弹伤害 +25%', max: 8,
       apply: (p) => { p.damage *= 1.25; } },
@@ -401,7 +416,7 @@
     return {
       x: TUNE.W / 2, y: TUNE.H / 2, hp: TUNE.MAX_HP, maxHp: TUNE.MAX_HP,
       speed: TUNE.PLAYER_SPEED, damage: TUNE.BULLET_DMG, fireInterval: TUNE.FIRE_BASE,
-      projectiles: 1, pierce: 0, knives: 0, pickupR: TUNE.PICKUP_R, crit: 0.05,
+      projectiles: 3, pierce: 0, knives: 0, pickupR: TUNE.PICKUP_R, crit: 0.05,
       levels: {}, squash: 0,
     };
   }
@@ -410,7 +425,7 @@
     makeDecor();
     movingNow = false; fireFlash = 0;
     enemies = []; bullets = []; gems = []; knives = [];
-    particles = []; floats = [];
+    particles = []; floats = []; rings = []; sparks = [];
     elapsed = 0; kills = 0; score = 0; spawnTimer = 0.6;
     bossAt = TUNE.BOSS_SEC; lastBossWave = 0;
     fireCd = 0; iframe = TUNE.INVULN_START;
@@ -437,10 +452,10 @@
       type = r < 0.16 && wave >= 1 ? 'runner' : (r < 0.32 && wave >= 2 ? 'tank' : 'grunt');
     }
     const cfg = {
-      grunt:  { hp: 26, speed: 62, r: 12, dmg: 9,  color: C.accent,  xp: 1 },
-      runner: { hp: 16, speed: 108, r: 9, dmg: 7,  color: C.accent2, xp: 1 },
-      tank:   { hp: 78, speed: 40, r: 19, dmg: 16, color: C.food,    xp: 3 },
-      boss:   { hp: 620, speed: 46, r: 34, dmg: 26, color: C.gold,    xp: 18 },
+      grunt:  { hp: 26, speed: 62, r: 12, dmg: 9,  color: TUNE.NEON2,      xp: 1 },
+      runner: { hp: 16, speed: 108, r: 9, dmg: 7,  color: TUNE.NEON,       xp: 1 },
+      tank:   { hp: 78, speed: 40, r: 19, dmg: 16, color: TUNE.NEON_PINK,  xp: 3 },
+      boss:   { hp: 620, speed: 46, r: 34, dmg: 26, color: '#ffb02e',      xp: 18 },
     }[type];
     enemies.push({
       x, y, type, r: cfg.r, hp: cfg.hp * hpScale * (forceBoss ? 1 + lastBossWave * 0.5 : 1),
@@ -462,12 +477,20 @@
     let a = Math.atan2(ty - P.y, tx - P.x);
     const n = P.projectiles;
     for (let i = 0; i < n; i++) {
-      const spread = (i - (n - 1) / 2) * 0.13;
+      const spread = (i - (n - 1) / 2) * 0.10;
       const ang = a + spread;
+      const sp = TUNE.BULLET_SPEED;
       bullets.push({
-        x: P.x, y: P.y, vx: Math.cos(ang) * TUNE.BULLET_SPEED, vy: Math.sin(ang) * TUNE.BULLET_SPEED,
+        x: P.x, y: P.y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
         dmg: P.damage, pierce: P.pierce, r: TUNE.BULLET_R, life: 1.5,
+        trail: [], hue: i % 3 === 1 ? TUNE.NEON2 : TUNE.NEON,
       });
+    }
+    // 枪口爆闪：几粒高速火花沿瞄准方向喷出
+    const mx = P.x + Math.cos(a) * 26, my = P.y + Math.sin(a) * 26;
+    for (let i = 0; i < 4; i++) {
+      const sa = a + (Math.random() - .5) * .5;
+      spark(mx, my, Math.cos(sa) * (180 + Math.random() * 160), Math.sin(sa) * (180 + Math.random() * 160), TUNE.NEON, .22);
     }
     aim = { x: Math.cos(a), y: Math.sin(a) };
     P.squash = Math.max(P.squash, 0.35);
@@ -491,8 +514,14 @@
     const gain = e.type === 'boss' ? 200 : e.type === 'tank' ? 30 : e.type === 'runner' ? 14 : 10;
     score += gain;
     burst(e.x, e.y, e.color, e.type === 'boss' ? 40 : 12, e.type === 'boss' ? 300 : 170);
+    ring(e.x, e.y, e.color, e.type === 'boss' ? 150 : e.type === 'tank' ? 46 : 28, e.type === 'boss' || e.type === 'tank');
+    const ns = e.type === 'boss' ? 26 : e.type === 'tank' ? 10 : 4;
+    for (let k = 0; k < ns; k++) {
+      const sa = Math.random() * Math.PI * 2, sv = (e.type === 'boss' ? 260 : 130) * (.5 + Math.random());
+      spark(e.x, e.y, Math.cos(sa) * sv, Math.sin(sa) * sv, k % 2 ? TUNE.NEON : '#ffffff', .28 + Math.random() * .22);
+    }
     addTrauma(e.type === 'boss' ? 0.9 : e.type === 'tank' ? 0.34 : 0.16);
-    if (e.type === 'boss') { hitStop(130); flash(hexToRGB(C.gold), 0.4); sfx.boss(); }
+    if (e.type === 'boss') { hitStop(130); flash(hexToRGB(C.gold), 0.4); ring(e.x, e.y, '#ffffff', 110, true); sfx.boss(); }
     const drop = e.type === 'boss' ? 14 : e.type === 'tank' ? 3 : 1;
     for (let k = 0; k < drop; k++) {
       const a = Math.random() * Math.PI * 2, d = Math.random() * e.r;
@@ -711,9 +740,11 @@
       if (d < e.r + TUNE.PLAYER_R * 0.8) hurtPlayer(e.dmg);
     }
 
-    // 子弹
+    // 子弹（记录拖尾轨迹）
     for (let i = bullets.length - 1; i >= 0; i--) {
       const b = bullets[i];
+      b.trail.push({ x: b.x, y: b.y });
+      if (b.trail.length > TUNE.TRAIL_LEN) b.trail.shift();
       b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
       let dead = b.life <= 0 || b.x < -20 || b.x > TUNE.W + 20 || b.y < -20 || b.y > TUNE.H + 20;
       if (!dead) {
@@ -749,9 +780,13 @@
       }
     }
 
-    // 粒子与飘字随游戏时间推进；顿帧时整个模拟冻结，制造定格冲击感
+    // 粒子、光环、火花、飘字随游戏时间推进；顿帧时整个模拟冻结，制造定格冲击感
     particles = particles.filter(p => (p.t += dt) < p.life);
     for (const p of particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 220 * dt; p.vx *= 0.97; }
+    rings = rings.filter(r => (r.t += dt) < r.life);
+    for (const r of rings) r.r = Math.max(1, 4 + (r.maxR - 4) * (r.t / r.life));
+    sparks = sparks.filter(s => (s.t += dt) < s.life);
+    for (const s of sparks) { s.x += s.vx * dt; s.y += s.vy * dt; s.vx *= 0.94; s.vy *= 0.94; }
     floats = floats.filter(f => (f.t += dt) < f.life);
 
     updateHUD();
@@ -966,53 +1001,58 @@
     ctx.fillStyle = C.surface;
     ctx.fillRect(0, 0, TUNE.W, TUNE.H);
 
-    // 石板地面 + 草丛 / 碎石 / 微光
-    const dark = document.documentElement.dataset.theme === 'dark' ||
-      (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
+    // 暗色霓虹夜景：夜空渐变 + 城市剪影 + 窗灯 + 地面霓虹网格 + 扫描线
+    const sky = ctx.createLinearGradient(0, 0, 0, TUNE.H);
+    sky.addColorStop(0, '#07091c'); sky.addColorStop(.55, '#0a0d29'); sky.addColorStop(1, '#0d0a24');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, TUNE.W, TUNE.H);
+
     ctx.save();
-    ctx.fillStyle = C.border;
-    for (let gy = 0; gy < TUNE.H; gy += 72) {
-      for (let gx = (Math.floor(gy / 72) % 2) * 36; gx < TUNE.W; gx += 72) {
-        ctx.globalAlpha = .11;
-        ctx.fillRect(gx + 2, gy + 2, 68, 68);
+    // 远景城市剪影（两层）
+    for (let layer = 0; layer < 2; layer++) {
+      const baseY = layer === 0 ? TUNE.H * 0.52 : TUNE.H * 0.68;
+      ctx.fillStyle = layer === 0 ? '#0b1030' : '#0e1438';
+      const bw = layer === 0 ? 78 : 54;
+      for (let i = -1; i < Math.ceil(TUNE.W / bw) + 1; i++) {
+        const seed = (i * 37 + layer * 91) % 97;
+        const h = (layer === 0 ? 70 : 110) + (seed % 5) * 26 + Math.sin(i * 2.3 + layer) * 18;
+        const bx = i * bw + (layer === 0 ? 0 : bw * .4);
+        ctx.fillRect(bx, baseY - h, bw - 6, h + 8);
+        // 楼顶霓虹描边
+        ctx.fillStyle = layer === 0 ? 'rgba(56,232,255,.16)' : 'rgba(124,108,255,.18)';
+        ctx.fillRect(bx, baseY - h, bw - 6, 1.5);
+        ctx.fillStyle = layer === 0 ? '#0b1030' : '#0e1438';
+        // 窗灯
+        for (let wy = baseY - h + 10; wy < baseY - 6; wy += 13) {
+          for (let wx = bx + 7; wx < bx + bw - 10; wx += 11) {
+            const on = ((wx * 13 + wy * 7 + seed) % 11) < 4;
+            if (!on) continue;
+            const warm = (wx + wy + seed) % 5 === 0;
+            ctx.fillStyle = warm ? 'rgba(255,170,90,.5)' : 'rgba(56,232,255,.42)';
+            ctx.fillRect(wx, wy, 3, 5);
+          }
+        }
+        ctx.fillStyle = layer === 0 ? '#0b1030' : '#0e1438';
       }
     }
-    ctx.globalAlpha = .2;
-    ctx.strokeStyle = C.border; ctx.lineWidth = 1;
-    for (let y = 0; y < TUNE.H; y += 72) {
-      ctx.beginPath(); ctx.moveTo(0, y + .5); ctx.lineTo(TUNE.W, y + .5); ctx.stroke();
+    // 地面透视网格
+    ctx.strokeStyle = 'rgba(56,232,255,.12)'; ctx.lineWidth = 1;
+    const horizon = TUNE.H * .72;
+    for (let i = -10; i <= 10; i++) {
+      ctx.beginPath(); ctx.moveTo(TUNE.W/2 + i * 22, horizon); ctx.lineTo(TUNE.W/2 + i * 150, TUNE.H); ctx.stroke();
     }
-    for (const d of decor) {
-      const s = d.s;
-      if (d.k === 0) {
-        ctx.strokeStyle = dark ? C.accent2 : C.muted;
-        ctx.globalAlpha = dark ? .18 : .24;
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(d.x - 4*s, d.y + 3*s); ctx.quadraticCurveTo(d.x - 5*s, d.y - 2*s, d.x - 6*s, d.y - 4*s);
-        ctx.moveTo(d.x, d.y + 3*s); ctx.quadraticCurveTo(d.x, d.y - 4*s, d.x + s, d.y - 6*s);
-        ctx.moveTo(d.x + 4*s, d.y + 3*s); ctx.quadraticCurveTo(d.x + 5*s, d.y - 2*s, d.x + 7*s, d.y - 4*s);
-        ctx.stroke();
-      } else if (d.k === 1) {
-        ctx.globalAlpha = dark ? .1 : .13;
-        ctx.fillStyle = C.muted;
-        ctx.beginPath(); ctx.ellipse(d.x, d.y, 5*s, 3*s, d.ph, 0, Math.PI * 2); ctx.fill();
-      } else {
-        ctx.globalAlpha = dark ? .32 : .4;
-        ctx.fillStyle = dark ? C.accent2 : '#fbbf24';
-        const r = 1.3*s;
-        ctx.beginPath();
-        ctx.moveTo(d.x, d.y - r*2); ctx.lineTo(d.x + r*.5, d.y - r*.5);
-        ctx.lineTo(d.x + r*2, d.y); ctx.lineTo(d.x + r*.5, d.y + r*.5);
-        ctx.lineTo(d.x, d.y + r*2); ctx.lineTo(d.x - r*.5, d.y + r*.5);
-        ctx.lineTo(d.x - r*2, d.y); ctx.lineTo(d.x - r*.5, d.y - r*.5);
-        ctx.closePath(); ctx.fill();
-      }
+    for (let j = 1; j <= 9; j++) {
+      const y = horizon + Math.pow(j / 9, 2.1) * (TUNE.H - horizon);
+      ctx.globalAlpha = .35 + j * .05;
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(TUNE.W, y); ctx.stroke();
     }
+    ctx.globalAlpha = 1;
+    // 扫描线
+    ctx.fillStyle = 'rgba(0,0,0,.07)';
+    for (let y = 0; y < TUNE.H; y += 4) ctx.fillRect(0, y, TUNE.W, 1);
     ctx.restore();
-    const vg = ctx.createRadialGradient(TUNE.W/2, TUNE.H/2, TUNE.H*.25, TUNE.W/2, TUNE.H/2, TUNE.W*.72);
+    const vg = ctx.createRadialGradient(TUNE.W/2, TUNE.H/2, TUNE.H*.18, TUNE.W/2, TUNE.H/2, TUNE.W*.75);
     vg.addColorStop(0, 'rgba(0,0,0,0)');
-    vg.addColorStop(1, dark ? 'rgba(0,0,0,.28)' : 'rgba(30,40,80,.07)');
+    vg.addColorStop(1, 'rgba(0,0,0,.55)');
     ctx.fillStyle = vg; ctx.fillRect(0, 0, TUNE.W, TUNE.H);
 
     // 震动（trauma^2，用真实时间衰减，正弦叠加避免随机抖动）
@@ -1052,17 +1092,33 @@
     }
     ctx.shadowBlur = 0;
 
-    // 子弹
+    // 霓虹弹幕：拖尾光带 + 光晕 + 白色高亮核心（叠加发光）
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
     for (const b of bullets) {
+      const col = b.hue || TUNE.NEON;
+      // 拖尾：从旧到新逐渐变粗变亮
+      for (let i = 1; i < b.trail.length; i++) {
+        const p0 = b.trail[i - 1], p1 = b.trail[i];
+        const k = i / b.trail.length;
+        ctx.strokeStyle = col;
+        ctx.globalAlpha = .06 + k * .42;
+        ctx.lineWidth = b.r * (0.5 + k * 1.5);
+        ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
       ctx.save();
       ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(b.vy, b.vx));
-      ctx.fillStyle = C.accent;
-      ctx.shadowColor = C.accent; ctx.shadowBlur = 8;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, b.r * 2.1, b.r, 0, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.shadowColor = col; ctx.shadowBlur = 18;
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.ellipse(0, 0, b.r * 2.6, b.r * 1.05, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 8;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.ellipse(b.r * .4, 0, b.r * 1.5, b.r * .48, 0, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
+    ctx.restore();
     ctx.shadowBlur = 0;
 
     // 敌人：按 y 排序，近处角色覆盖远处角色
@@ -1092,22 +1148,60 @@
     }
     ctx.shadowBlur = 0;
 
-    // 玩家：戴帽子的小天，手持发光法杖
+    // 玩家：脚下光环 + 戴帽子的小天，手持发光法杖
     fireFlash = Math.max(0, fireFlash - realDt * 8);
     if (state !== 'dead') {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const pulse = .5 + .5 * Math.sin(now / 240);
+      const ag = ctx.createRadialGradient(P.x, P.y + 6, 2, P.x, P.y + 6, 42 + pulse * 6);
+      ag.addColorStop(0, 'rgba(56,232,255,.28)');
+      ag.addColorStop(.6, 'rgba(124,108,255,.12)');
+      ag.addColorStop(1, 'rgba(56,232,255,0)');
+      ctx.fillStyle = ag;
+      ctx.beginPath(); ctx.arc(P.x, P.y + 6, 48, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = `rgba(56,232,255,${.28 + pulse * .18})`;
+      ctx.lineWidth = 1.6; ctx.shadowColor = TUNE.NEON; ctx.shadowBlur = 12;
+      ctx.beginPath(); ctx.ellipse(P.x, P.y + 15, 22, 7, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
       drawHero(ctx, P.x, P.y, Math.atan2(aim.y, aim.x), now, {
         s: 1.5, moving: movingNow && state === 'play', fire: fireFlash,
         squash: P.squash, inv: iframe > 0,
       });
     }
 
-    // 粒子
+    // 粒子 + 霓虹光环 + 高速火花（叠加发光）
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
     particles.forEach(p => {
       const k = 1 - p.t / p.life;
       ctx.globalAlpha = k;
       ctx.fillStyle = p.color;
       ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
     });
+    // 冲击波光环
+    for (const r of rings) {
+      const k = 1 - r.t / r.life;
+      ctx.globalAlpha = k * (r.big ? .85 : .6);
+      ctx.strokeStyle = r.color;
+      ctx.lineWidth = (r.big ? 5 : 3) * k + .5;
+      ctx.shadowColor = r.color; ctx.shadowBlur = 18;
+      ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.shadowBlur = 0;
+    // 高速火花（带短拖尾）
+    for (const s of sparks) {
+      const k = 1 - s.t / s.life;
+      ctx.globalAlpha = k;
+      ctx.strokeStyle = s.color;
+      ctx.lineWidth = 2.2 * k + .4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(s.x - s.vx * .026, s.y - s.vy * .026);
+      ctx.lineTo(s.x, s.y);
+      ctx.stroke();
+    }
+    ctx.restore();
     ctx.globalAlpha = 1;
 
     // 飘字
