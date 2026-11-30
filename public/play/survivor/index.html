@@ -189,14 +189,14 @@
     <div class="overlay" id="overlay">
       <canvas class="ov-art" id="ov-art" width="640" height="200"></canvas>
       <h2 id="ov-title">⚔️ 小天幸存者</h2>
-      <p id="ov-text">小天独自闯进怪物潮，法杖会自动开火。<br>你只管走位躲开它们，捡蓝色经验球一路升级。</p>
+      <p id="ov-text">小天独自闯进怪物潮，法杖会自动开火。<br>走位躲开怪群和 Boss 弹幕，贴着弹丸擦过去还能加分。</p>
       <div class="cards" id="ov-cards"></div>
       <div class="final-stats" id="ov-stats"></div>
       <div class="new-best" id="ov-best" style="display:none">🏆 新纪录！</div>
       <button class="btn" id="start-btn">开始生存</button>
     </div>
   </div>
-  <div class="tip" id="tip">WASD / 方向键 / 摇杆移动 · 自动开火 · 空格或点击画布暂停 · 每 60 秒来一只 Boss</div>
+  <div class="tip" id="tip">WASD / 方向键 / 摇杆移动 · 自动开火 · 空格暂停 · Boss 会放弹幕，贴着弹丸擦过去加分</div>
 
 <script>
 (() => {
@@ -212,6 +212,8 @@
     // 霓虹弹幕
     NEON: '#38e8ff', NEON2: '#7c6cff', NEON_PINK: '#ff4fd8',
     TRAIL_LEN: 14, RING_LIFE: 0.42,
+    // Boss 弹幕屏
+    EB_SPEED: 168, EB_R: 6, EB_DMG: 14, EB_LIFE: 6, GRAZE_R: 26,
   };
 
   const cv = document.getElementById('cv');
@@ -308,6 +310,8 @@
     level: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.16, 'sine', 0.05, f * 1.02, i * 0.07)),
     hurt: () => tone(200, 0.22, 'sawtooth', 0.07, 60),
     boss: () => { tone(110, 0.5, 'sawtooth', 0.08, 55); tone(165, 0.6, 'triangle', 0.05, 80, 0.05); },
+    bossShoot: () => { tone(330, 0.16, 'sawtooth', 0.045, 120); tone(660, 0.1, 'square', 0.018, 240, .03); },
+    graze: () => tone(1180, 0.045, 'sine', 0.016, 1560),
     die: () => { tone(300, 0.7, 'sawtooth', 0.09, 50); tone(150, 0.9, 'triangle', 0.06, 40, 0.1); },
   };
 
@@ -395,7 +399,7 @@
 
   // ---------- 状态 ----------
   let state = 'start'; // start | play | levelup | pause | dead
-  let P, enemies, bullets, gems, knives;
+  let P, enemies, bullets, ebullets, gems, knives;
   let elapsed, kills, score, spawnTimer, bossAt, lastBossWave;
   let fireCd, iframe, aim = { x: 1, y: 0 };
   let lastFrame = performance.now();
@@ -424,7 +428,7 @@
     P = makePlayer();
     makeDecor();
     movingNow = false; fireFlash = 0;
-    enemies = []; bullets = []; gems = []; knives = [];
+    enemies = []; bullets = []; ebullets = []; gems = []; knives = [];
     particles = []; floats = []; rings = []; sparks = [];
     elapsed = 0; kills = 0; score = 0; spawnTimer = 0.6;
     bossAt = TUNE.BOSS_SEC; lastBossWave = 0;
@@ -455,16 +459,76 @@
       grunt:  { hp: 26, speed: 62, r: 12, dmg: 9,  color: TUNE.NEON2,      xp: 1 },
       runner: { hp: 16, speed: 108, r: 9, dmg: 7,  color: TUNE.NEON,       xp: 1 },
       tank:   { hp: 78, speed: 40, r: 19, dmg: 16, color: TUNE.NEON_PINK,  xp: 3 },
-      boss:   { hp: 620, speed: 46, r: 34, dmg: 26, color: '#ffb02e',      xp: 18 },
+      boss:   { hp: 1000, speed: 52, r: 34, dmg: 26, color: '#ffb02e',      xp: 18 },
     }[type];
+    const bossScale = forceBoss ? 1 + lastBossWave * 0.35 : 1;
     enemies.push({
-      x, y, type, r: cfg.r, hp: cfg.hp * hpScale * (forceBoss ? 1 + lastBossWave * 0.5 : 1),
-      maxHp: cfg.hp * hpScale, speed: cfg.speed * (1 + wave * 0.02), dmg: cfg.dmg,
+      x, y, type, r: cfg.r, hp: cfg.hp * hpScale * bossScale,
+      maxHp: cfg.hp * hpScale * bossScale, speed: cfg.speed * (1 + wave * 0.02), dmg: cfg.dmg,
       color: cfg.color, xp: cfg.xp, squash: 0, hitT: 0,
+      atkCd: 1.5, charge: 0, nextPattern: 0, pattern: 0,
+      spiralT: 0, spiralN: 0, spiralA: 0,
     });
     if (forceBoss) {
       sfx.boss(); addTrauma(0.7); flash(hexToRGB(C.gold), 0.35);
       floatText(TUNE.W / 2, 130, 'BOSS 来袭！', C.gold, true);
+    }
+  }
+
+  // ---------- Boss 弹幕屏 ----------
+  function bossBullet(e, ang, speed, color, kind) {
+    ebullets.push({
+      x: e.x + Math.cos(ang) * (e.r * 0.75), y: e.y + Math.sin(ang) * (e.r * 0.75),
+      vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed,
+      r: TUNE.EB_R, dmg: TUNE.EB_DMG, life: TUNE.EB_LIFE,
+      color, kind, trail: [], grazed: false,
+    });
+  }
+
+  // 三种弹幕：环形爆发 / 双向螺旋 / 瞄准散射
+  function bossVolley(e, pattern) {
+    const pink = TUNE.NEON_PINK, gold = '#ffb02e';
+    if (pattern === 0) {
+      const n = 18 + Math.min(8, lastBossWave * 2);
+      const off = Math.random() * Math.PI * 2;
+      for (let i = 0; i < n; i++) bossBullet(e, off + i * Math.PI * 2 / n, TUNE.EB_SPEED * .92, pink, 'orb');
+      ring(e.x, e.y, pink, 130, true);
+    } else if (pattern === 1) {
+      e.spiralT = 0.08; e.spiralN = 24 + lastBossWave * 4;
+      e.spiralA = Math.atan2(P.y - e.y, P.x - e.x);
+    } else {
+      const a = Math.atan2(P.y - e.y, P.x - e.x);
+      for (let i = -4; i <= 4; i++) bossBullet(e, a + i * 0.115, TUNE.EB_SPEED * 1.24, gold, 'bolt');
+      ring(e.x, e.y, gold, 74);
+    }
+    sfx.bossShoot();
+  }
+
+  function bossAttack(e, dt) {
+    // 螺旋阶段：双向反向发射，持续约 2 秒
+    if (e.spiralN > 0) {
+      e.spiralT -= dt;
+      if (e.spiralT <= 0) {
+        e.spiralA += 0.38;
+        bossBullet(e, e.spiralA, TUNE.EB_SPEED, TUNE.NEON_PINK, 'orb');
+        bossBullet(e, e.spiralA + Math.PI, TUNE.EB_SPEED, TUNE.NEON2, 'orb');
+        e.spiralN--; e.spiralT = 0.08;
+      }
+      return;
+    }
+    if (e.charge > 0) {
+      e.charge -= dt;
+      if (e.charge <= 0) {
+        bossVolley(e, e.nextPattern);
+        e.atkCd = Math.max(1.25, 2.35 - lastBossWave * 0.18);
+      }
+      return;
+    }
+    e.atkCd -= dt;
+    if (e.atkCd <= 0) {
+      e.charge = 0.55;                       // 蓄力预警圈
+      e.nextPattern = e.pattern++ % 3;
+      ring(e.x, e.y, TUNE.NEON_PINK, e.r + 30);
     }
   }
 
@@ -521,7 +585,14 @@
       spark(e.x, e.y, Math.cos(sa) * sv, Math.sin(sa) * sv, k % 2 ? TUNE.NEON : '#ffffff', .28 + Math.random() * .22);
     }
     addTrauma(e.type === 'boss' ? 0.9 : e.type === 'tank' ? 0.34 : 0.16);
-    if (e.type === 'boss') { hitStop(130); flash(hexToRGB(C.gold), 0.4); ring(e.x, e.y, '#ffffff', 110, true); sfx.boss(); }
+    if (e.type === 'boss') {
+      hitStop(130); flash(hexToRGB(C.gold), 0.4);
+      ring(e.x, e.y, '#ffffff', 110, true); sfx.boss();
+      // 弹幕清屏： Boss 倒下时所有弹丸炸成火花
+      for (const b of ebullets) spark(b.x, b.y, b.vx * .3, b.vy * .3, b.color, .42);
+      ebullets.length = 0;
+      floatText(TUNE.W / 2, 120, '弹幕清除！', TUNE.NEON, true);
+    }
     const drop = e.type === 'boss' ? 14 : e.type === 'tank' ? 3 : 1;
     for (let k = 0; k < drop; k++) {
       const a = Math.random() * Math.PI * 2, d = Math.random() * e.r;
@@ -624,7 +695,7 @@
     if (mode === 'start') {
       drawOvArt();
       ovTitle.textContent = '⚔️ 小天幸存者';
-      ovText.innerHTML = '小天独自闯进怪物潮，法杖会自动开火。<br>你只管走位躲开它们，捡蓝色经验球一路升级。';
+      ovText.innerHTML = '小天独自闯进怪物潮，法杖会自动开火。<br>走位躲开怪群和 Boss 弹幕，贴着弹丸擦过去还能加分。';
       startBtn.style.display = '';
       startBtn.textContent = '开始生存';
     } else if (mode === 'pause') {
@@ -730,12 +801,25 @@
     }
     for (const e of enemies) e.knifeCd = Math.max(0, (e.knifeCd || 0) - dt);
 
-    // 敌人移动与碰撞
+    // 敌人移动与碰撞：Boss 保持中距离绕圈放弹幕，小怪照常直冲
     for (const e of enemies) {
       const dx = P.x - e.x, dy = P.y - e.y;
       const d = Math.hypot(dx, dy) || 1;
-      e.x += dx / d * e.speed * dt;
-      e.y += dy / d * e.speed * dt;
+      if (e.type === 'boss') {
+        const tx = dx / d, ty = dy / d;
+        let mvx, mvy;
+        if (d < 210) { mvx = -tx; mvy = -ty; }
+        else if (d > 310) { mvx = tx; mvy = ty; }
+        else { mvx = -ty * .7; mvy = tx * .7; }
+        e.x += mvx * e.speed * dt;
+        e.y += mvy * e.speed * dt;
+        e.x = Math.max(e.r, Math.min(TUNE.W - e.r, e.x));
+        e.y = Math.max(e.r, Math.min(TUNE.H - e.r, e.y));
+        bossAttack(e, dt);
+      } else {
+        e.x += dx / d * e.speed * dt;
+        e.y += dy / d * e.speed * dt;
+      }
       e.hitT = Math.max(0, e.hitT - dt * 4);
       if (d < e.r + TUNE.PLAYER_R * 0.8) hurtPlayer(e.dmg);
     }
@@ -759,6 +843,27 @@
         }
       }
       if (dead) bullets.splice(i, 1);
+    }
+
+    // Boss 弹幕：拖尾、命中判定、擦弹奖励
+    for (let i = ebullets.length - 1; i >= 0; i--) {
+      const b = ebullets[i];
+      b.trail.push({ x: b.x, y: b.y });
+      if (b.trail.length > 10) b.trail.shift();
+      b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
+      const pd = Math.hypot(P.x - b.x, P.y - b.y);
+      let dead = b.life <= 0 || b.x < -30 || b.x > TUNE.W + 30 || b.y < -30 || b.y > TUNE.H + 30;
+      if (!dead && pd < b.r + TUNE.PLAYER_R * .72) {
+        hurtPlayer(b.dmg);
+        dead = true;
+      } else if (!dead && !b.grazed && pd < TUNE.GRAZE_R) {
+        b.grazed = true;
+        score += 8;
+        spark(P.x, P.y, (P.x - b.x) * 4, (P.y - b.y) * 4, '#ffffff', .2);
+        sfx.graze();
+        if (Math.random() < .25) floatText(P.x, P.y - 28, '擦弹 +8', TUNE.NEON);
+      }
+      if (dead) ebullets.splice(i, 1);
     }
 
     // 经验球（磁吸）
@@ -891,7 +996,8 @@
     const lx = Math.cos(face), ly = Math.sin(face);
     const bob = Math.sin(tm / 1000 * 5 + e.x * .03) * 1.1;
     const sq = (e.squash || 0) * Math.sin((e.hitT || 0) * Math.PI * 3);
-    const body = e.hitT > 0 ? '#ffffff' : e.color;
+    // Boss 被持续命中，白闪会把它变成一团白影，改用金色闪光保留恶魔轮廓
+    const body = e.hitT > 0 ? (e.type === 'boss' ? '#ffd166' : '#ffffff') : e.color;
     groundShadow(g, e.x, e.y + e.r * .85, s * 1.05);
     g.save(); g.translate(e.x, e.y + bob * s);
     g.scale((1 + sq * .3) * s, (1 - sq * .3) * s);
@@ -1133,6 +1239,44 @@
         ctx.fillStyle = C.hp;
         ctx.beginPath(); ctx.roundRect(e.x - w/2, by, Math.max(1, w * ratio), 4, 2); ctx.fill();
       }
+      // Boss 蓄力预警：光圈收缩即将开火
+      if (e.type === 'boss' && e.charge > 0) {
+        const k = 1 - e.charge / 0.55;
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = .4 + k * .55;
+        ctx.strokeStyle = TUNE.NEON_PINK; ctx.lineWidth = 2 + k * 3;
+        ctx.shadowColor = TUNE.NEON_PINK; ctx.shadowBlur = 18;
+        ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 8 + (1 - k) * 30, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // Boss 弹幕：粉紫光球带拖尾，与玩家蓝色弹幕形成对比
+    if (ebullets.length) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (const b of ebullets) {
+        const col = b.color;
+        for (let i = 1; i < b.trail.length; i++) {
+          const p0 = b.trail[i - 1], p1 = b.trail[i];
+          const k = i / b.trail.length;
+          ctx.strokeStyle = col; ctx.globalAlpha = .05 + k * .32;
+          ctx.lineWidth = b.r * (.4 + k * 1.2); ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+        ctx.save(); ctx.translate(b.x, b.y);
+        ctx.shadowColor = col; ctx.shadowBlur = b.kind === 'bolt' ? 16 : 12;
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        if (b.kind === 'bolt') ctx.ellipse(0, 0, b.r * 1.7, b.r * .8, Math.atan2(b.vy, b.vx), 0, Math.PI * 2);
+        else ctx.arc(0, 0, b.r * 1.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 4; ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(0, 0, b.r * .4, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore(); ctx.shadowBlur = 0; ctx.globalAlpha = 1;
     }
 
     // 环绕刀
@@ -1278,8 +1422,20 @@
   // 测试钩子（不影响正常游戏）
   window.__survivorTest = {
     state: () => ({ state, elapsed, kills, score, level: P && P.level, hp: P && P.hp,
-      enemies: enemies.length, bullets: bullets.length, gems: gems.length, trauma, zoomPop }),
+      enemies: enemies.length, bullets: bullets.length, ebullets: ebullets.length,
+      gems: gems.length, trauma, zoomPop }),
     spawn: (type) => spawnEnemy(type === 'boss'),
+    bossVolley: (p) => { const b = enemies.find(e => e.type === 'boss'); if (b) bossVolley(b, p || 0); },
+    bossInfo: () => {
+      const b = enemies.find(e => e.type === 'boss');
+      return {
+        boss: b && { x: b.x, y: b.y, hp: b.hp, maxHp: b.maxHp, charge: b.charge, spiralN: b.spiralN },
+        ebullets: ebullets.map(e => ({ x: e.x, y: e.y, vx: e.vx, vy: e.vy })),
+        player: { x: P.x, y: P.y, hp: P.hp },
+      };
+    },
+    setPlayer: (x, y) => { P.x = x; P.y = y; },
+    killBoss: () => { const b = enemies.find(e => e.type === 'boss'); if (b) killEnemy(b); },
     addXP: (n) => gainXP(n),
     hurt: (n) => { const old = iframe; iframe = 0; hurtPlayer(n); iframe = old; },
     setElapsed: (s) => { elapsed = s; },
