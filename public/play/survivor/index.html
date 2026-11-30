@@ -361,10 +361,11 @@
       addTrauma(0.08); burst(x, y, color, 4, 90);
       ring(x, y, color, 18);
     } else if (tier === 'medium') {
-      addTrauma(0.30); hitStop(45); burst(x, y, color, 9, 160); pop(0.05);
+      // 割草场景每秒命中几十次，这里再顿帧会让画面一卡一卡；改成纯物理反馈
+      addTrauma(0.30); burst(x, y, color, 9, 160); pop(0.05);
       ring(x, y, color, 40);
     } else if (tier === 'large') {
-      addTrauma(0.95); hitStop(120); burst(x, y, color, 34, 260); pop(0.14);
+      addTrauma(0.95); hitStop(60); burst(x, y, color, 34, 260); pop(0.14);
       ring(x, y, color, 92, true); ring(x, y, '#ffffff', 58, true);
       flash(hexToRGB(color), 0.42);
     }
@@ -591,7 +592,7 @@
     }
     addTrauma(e.type === 'boss' ? 0.9 : e.type === 'tank' ? 0.34 : 0.16);
     if (e.type === 'boss') {
-      hitStop(130); flash(hexToRGB(C.gold), 0.4);
+      hitStop(70); flash(hexToRGB(C.gold), 0.4);
       ring(e.x, e.y, '#ffffff', 110, true); sfx.boss();
       // 弹幕清屏： Boss 倒下时所有弹丸炸成火花
       for (const b of ebullets) spark(b.x, b.y, b.vx * .3, b.vy * .3, b.color, .42);
@@ -1055,6 +1056,17 @@
       poly(g, [[1, 5.5], [4.4, 5.5], [2.7, 9.6]], '#fff', .8);
     }
     g.restore();
+  }
+  // 启动时把常态色和受击闪光色全部烘焙好，避免第一次打中时才现场创建精灵造成尖峰
+  function prewarmMonsters() {
+    const base = [
+      ['grunt', TUNE.NEON2], ['runner', TUNE.NEON],
+      ['tank', TUNE.NEON_PINK], ['boss', '#ffb02e'],
+    ];
+    for (const [type, color] of base) {
+      monsterSprite(type, color);
+      monsterSprite(type, type === 'boss' ? '#ffd166' : '#ffffff');
+    }
   }
   function monsterSprite(type, body) {
     const key = type + '|' + body;
@@ -1544,6 +1556,7 @@
 
   // 初始
   BG = buildBackground();
+  prewarmMonsters();
   refreshColors();
   reset();
   fitCanvas();
