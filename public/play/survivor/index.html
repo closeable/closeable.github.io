@@ -992,46 +992,34 @@
   }
 
   // 怪物：四种造型各异的小怪，眼睛始终看向玩家
-  function drawMonster(g, e, tm, px, py) {
-    const s = e.r / 12 * 1.16;
-    const face = Math.atan2((py == null ? 0 : py) - e.y, (px == null ? 0 : px) - e.x);
-    const lx = Math.cos(face), ly = Math.sin(face);
-    const bob = Math.sin(tm / 1000 * 5 + e.x * .03) * 1.1;
-    const sq = (e.squash || 0) * Math.sin((e.hitT || 0) * Math.PI * 3);
-    // Boss 被持续命中，白闪会把它变成一团白影，改用金色闪光保留恶魔轮廓
-    const body = e.hitT > 0 ? (e.type === 'boss' ? '#ffd166' : '#ffffff') : e.color;
-    groundShadow(g, e.x, e.y + e.r * .85, s * 1.05);
-    g.save(); g.translate(e.x, e.y + bob * s);
-    g.scale((1 + sq * .3) * s, (1 - sq * .3) * s);
-
-    if (e.type === 'grunt') {
+  // 怪物造型烘焙：满屏 95 只怪时，原来每帧要画 1400+ 次带描边路径，
+  // 是中低端机仅次于弹幕的开销。这里按类型+颜色烘焙成精灵，运行时只贴图 + 补画朝向瞳孔。
+  const MON_SPRITES = new Map();
+  function drawMonsterBody(g, type, body) {
+    g.save(); g.scale(1.16, 1.16);
+    if (type === 'grunt') {
       oval(g, -5, 7.6, 3.4, 2.1, '#5b46b8', 1.4);
       oval(g, 5, 7.6, 3.4, 2.1, '#5b46b8', 1.4);
       poly(g, [[-7, -7], [-9, -14], [-3, -9]], body, 1.6);
       poly(g, [[7, -7], [9, -14], [3, -9]], body, 1.6);
       oval(g, 0, 0, 11, 9.6, body, 2.2);
       g.save(); g.globalAlpha = .3; oval(g, -4, -4.2, 3.6, 2, '#fff', 0); g.restore();
-      oval(g, -3.8 + lx * 1.2, -1.5 + ly * 1.2, 3, 3.2, '#fff', 1.2);
-      oval(g, 3.8 + lx * 1.2, -1.5 + ly * 1.2, 3, 3.2, '#fff', 1.2);
-      oval(g, -3.8 + lx * 2.2, -1.5 + ly * 2.2, 1.4, 1.6, '#1b2033', 0);
-      oval(g, 3.8 + lx * 2.2, -1.5 + ly * 2.2, 1.4, 1.6, '#1b2033', 0);
+      oval(g, -3.8, -1.5, 3, 3.2, '#fff', 1.2);
+      oval(g, 3.8, -1.5, 3, 3.2, '#fff', 1.2);
       g.beginPath(); g.arc(0, 3, 3.2, 0, Math.PI); g.strokeStyle = '#2b3350'; g.lineWidth = 1.4; g.stroke();
       poly(g, [[-2.4, 3], [0, 3], [-1.2, 5.5]], '#fff', .8);
       poly(g, [[0, 3], [2.4, 3], [1.2, 5.5]], '#fff', .8);
-    } else if (e.type === 'runner') {
-      const wing = Math.sin(tm / 1000 * 18) * 3;
-      poly(g, [[-6, -2], [-14, -8 - wing], [-11, 2]], body, 1.5);
-      poly(g, [[6, -2], [14, -8 - wing], [11, 2]], body, 1.5);
+    } else if (type === 'runner') {
+      poly(g, [[-6, -2], [-14, -8], [-11, 2]], body, 1.5);
+      poly(g, [[6, -2], [14, -8], [11, 2]], body, 1.5);
       poly(g, [[-6, -7], [-8, -14], [-2, -9]], body, 1.4);
       poly(g, [[6, -7], [8, -14], [2, -9]], body, 1.4);
       oval(g, 0, 0, 9, 8.6, body, 2);
-      oval(g, -3.3 + lx, -1.4 + ly, 2.6, 1.9, '#fff', 1);
-      oval(g, 3.3 + lx, -1.4 + ly, 2.6, 1.9, '#fff', 1);
-      oval(g, -3.3 + lx * 1.8, -1.4 + ly * 1.8, 1.1, 1.2, '#1b2033', 0);
-      oval(g, 3.3 + lx * 1.8, -1.4 + ly * 1.8, 1.1, 1.2, '#1b2033', 0);
+      oval(g, -3.3, -1.4, 2.6, 1.9, '#fff', 1);
+      oval(g, 3.3, -1.4, 2.6, 1.9, '#fff', 1);
       g.beginPath(); g.arc(0, 2.6, 2, .2, Math.PI - .2);
       g.strokeStyle = '#164e5a'; g.lineWidth = 1.2; g.stroke();
-    } else if (e.type === 'tank') {
+    } else if (type === 'tank') {
       oval(g, -10, 6, 4.2, 4.2, '#b8394f', 1.8);
       oval(g, 10, 6, 4.2, 4.2, '#b8394f', 1.8);
       g.beginPath(); g.roundRect(-11, -10, 22, 20, 5); shape(g, body, 2.2);
@@ -1041,16 +1029,14 @@
       g.strokeStyle = '#5c1a28'; g.lineWidth = 2.2; g.lineCap = 'round';
       g.beginPath(); g.moveTo(-6.5, -5); g.lineTo(-1.5, -3.4);
       g.moveTo(6.5, -5); g.lineTo(1.5, -3.4); g.stroke();
-      oval(g, -4 + lx * 1.3, -1 + ly * 1.1, 2.6, 2.8, '#fff', 1.1);
-      oval(g, 4 + lx * 1.3, -1 + ly * 1.1, 2.6, 2.8, '#fff', 1.1);
-      oval(g, -4 + lx * 2.3, -1 + ly * 1.8, 1.2, 1.4, '#1b2033', 0);
-      oval(g, 4 + lx * 2.3, -1 + ly * 1.8, 1.2, 1.4, '#1b2033', 0);
+      oval(g, -4, -1, 2.6, 2.8, '#fff', 1.1);
+      oval(g, 4, -1, 2.6, 2.8, '#fff', 1.1);
       g.beginPath(); g.ellipse(0, 5.4, 5, 2.8, 0, 0, Math.PI);
       g.fillStyle = '#5c1a28'; g.fill();
       poly(g, [[-3.4, 5], [-1, 5], [-2.2, 8]], '#fff', .8);
       poly(g, [[1, 5], [3.4, 5], [2.2, 8]], '#fff', .8);
     } else {
-      // boss：披风、双角、王冠、发光红眼
+      // boss：披风、双角、王冠、发光红眼（旋转光环实时补画）
       poly(g, [[-10, -4], [-19, 15], [19, 15], [10, -4]], '#7a3b0e', 2.2);
       poly(g, [[-8, -9], [-13, -22], [-3, -12]], '#ffe0a0', 2);
       poly(g, [[8, -9], [13, -22], [3, -12]], '#ffe0a0', 2);
@@ -1058,23 +1044,69 @@
       oval(g, 0, 0, 15, 13.5, body, 2.6);
       g.save(); g.globalAlpha = .28; oval(g, -6, -6, 5, 3, '#fff', 0); g.restore();
       g.save(); g.globalAlpha = .35;
-      oval(g, -5 + lx * 1.8, -2 + ly * 1.3, 5.4, 4.4, '#ff3b3b', 0);
-      oval(g, 5 + lx * 1.8, -2 + ly * 1.3, 5.4, 4.4, '#ff3b3b', 0);
+      oval(g, -5, -2, 5.4, 4.4, '#ff3b3b', 0);
+      oval(g, 5, -2, 5.4, 4.4, '#ff3b3b', 0);
       g.restore();
-      oval(g, -5 + lx * 1.8, -2 + ly * 1.3, 3.4, 2.8, '#ff4d4d', 1);
-      oval(g, 5 + lx * 1.8, -2 + ly * 1.3, 3.4, 2.8, '#ff4d4d', 1);
-      oval(g, -5 + lx * 2.8, -2 + ly * 2.1, 1.2, 1.5, '#1b2033', 0);
-      oval(g, 5 + lx * 2.8, -2 + ly * 2.1, 1.2, 1.5, '#1b2033', 0);
+      oval(g, -5, -2, 3.4, 2.8, '#ff4d4d', 1);
+      oval(g, 5, -2, 3.4, 2.8, '#ff4d4d', 1);
       g.beginPath(); g.ellipse(0, 6.4, 6, 3.6, 0, 0, Math.PI);
       g.fillStyle = '#5c1a28'; g.fill();
       poly(g, [[-4.4, 5.5], [-1, 5.5], [-2.7, 9.6]], '#fff', .8);
       poly(g, [[1, 5.5], [4.4, 5.5], [2.7, 9.6]], '#fff', .8);
-      g.save(); g.globalAlpha = .28 + .14 * Math.sin(tm / 250);
+    }
+    g.restore();
+  }
+  function monsterSprite(type, body) {
+    const key = type + '|' + body;
+    if (MON_SPRITES.has(key)) return MON_SPRITES.get(key);
+    const size = type === 'boss' ? 64 : 48;
+    const c = document.createElement('canvas');
+    c.width = size; c.height = size;
+    const g = c.getContext('2d');
+    g.translate(size / 2, size / 2);
+    drawMonsterBody(g, type, body);
+    MON_SPRITES.set(key, c);
+    return c;
+  }
+  function drawMonster(g, e, tm, px, py) {
+    const unit = e.r / 12;
+    const face = Math.atan2((py == null ? 0 : py) - e.y, (px == null ? 0 : px) - e.x);
+    const lx = Math.cos(face), ly = Math.sin(face);
+    const bob = Math.sin(tm / 1000 * 5 + e.x * .03) * 1.1;
+    const sq = (e.squash || 0) * Math.sin((e.hitT || 0) * Math.PI * 3);
+    // Boss 被持续命中时白闪会糊成一团，保留金色轮廓
+    const body = e.hitT > 0 ? (e.type === 'boss' ? '#ffd166' : '#ffffff') : e.color;
+    const sp = monsterSprite(e.type, body);
+    groundShadow(g, e.x, e.y + e.r * .85, unit * 1.05);
+    g.save();
+    g.translate(e.x, e.y + bob * unit * 1.16);
+    g.scale(unit * (1 + sq * .3), unit * (1 - sq * .3));
+    g.drawImage(sp, -sp.width / 2, -sp.height / 2);
+    // 瞳孔实时朝向玩家：每只怪只补 2 次填充，替代原来的整套路径重绘
+    g.fillStyle = '#1b2033';
+    g.beginPath();
+    if (e.type === 'grunt') {
+      g.arc(-3.8 + lx * 2.2, -1.5 + ly * 2.2, 1.4, 0, Math.PI * 2);
+      g.arc(3.8 + lx * 2.2, -1.5 + ly * 2.2, 1.4, 0, Math.PI * 2);
+    } else if (e.type === 'runner') {
+      g.arc(-3.3 + lx * 1.8, -1.4 + ly * 1.8, 1.1, 0, Math.PI * 2);
+      g.arc(3.3 + lx * 1.8, -1.4 + ly * 1.8, 1.1, 0, Math.PI * 2);
+    } else if (e.type === 'tank') {
+      g.arc(-4 + lx * 2.3, -1 + ly * 1.8, 1.2, 0, Math.PI * 2);
+      g.arc(4 + lx * 2.3, -1 + ly * 1.8, 1.2, 0, Math.PI * 2);
+    } else {
+      g.arc(-5 + lx * 2.4, -2 + ly * 1.8, 1.2, 0, Math.PI * 2);
+      g.arc(5 + lx * 2.4, -2 + ly * 1.8, 1.2, 0, Math.PI * 2);
+    }
+    g.fill();
+    g.restore();
+    if (e.type === 'boss') {
+      g.save(); g.translate(e.x, e.y); g.scale(unit, unit);
+      g.globalAlpha = .28 + .14 * Math.sin(tm / 250);
       g.strokeStyle = C.gold; g.lineWidth = 1.5; g.setLineDash([4, 6]);
       g.beginPath(); g.arc(0, 0, 19, tm / 600, tm / 600 + Math.PI * 2); g.stroke();
       g.restore();
     }
-    g.restore();
   }
 
   // 头像与开始界面立绘
@@ -1137,6 +1169,25 @@
     SPRITES.set(key, c);
     return c;
   }
+  // 圆形弹幕专用精灵：不带拖尾，绘制时无需 save/rotate/restore。
+  // Boss 弹幕里绝大多数是 orb，之前每颗都走带旋转 + lighter 的宽精灵，
+  // 是中低端手机上最大的单项开销（150 颗约占 60ms/帧）。
+  function orbSprite(color, r) {
+    const key = `o|${color}|${r}`;
+    if (SPRITES.has(key)) return SPRITES.get(key);
+    const half = Math.ceil(r * 2.6) + 4;
+    const c = document.createElement('canvas');
+    c.width = half * 2; c.height = half * 2;
+    const g = c.getContext('2d');
+    g.shadowColor = color; g.shadowBlur = r * 2;
+    g.fillStyle = color;
+    g.beginPath(); g.arc(half, half, r * 1.45, 0, Math.PI * 2); g.fill();
+    g.shadowBlur = r; g.fillStyle = '#fff'; g.globalAlpha = .9;
+    g.beginPath(); g.arc(half, half, r * .62, 0, Math.PI * 2); g.fill();
+    c._half = half;
+    SPRITES.set(key, c);
+    return c;
+  }
   function gemSprite(color) {
     const key = 'g|' + color;
     if (SPRITES.has(key)) return SPRITES.get(key);
@@ -1150,64 +1201,73 @@
     return c;
   }
 
-  function render(now, realDt) {
-    ctx.clearRect(0, 0, TUNE.W, TUNE.H);
-    ctx.fillStyle = C.surface;
-    ctx.fillRect(0, 0, TUNE.W, TUNE.H);
-
-    // 暗色霓虹夜景：夜空渐变 + 城市剪影 + 窗灯 + 地面霓虹网格 + 扫描线
-    const sky = ctx.createLinearGradient(0, 0, 0, TUNE.H);
+  // 静态夜景烘焙：城市剪影、约 700 个窗灯、网格、扫描线、全屏渐变全部不随时间变化。
+  // 之前每帧重画上千次 canvas 调用，是中低端手机上最大的掉帧源。这里只在启动时画一次。
+  let BG = null;
+  function buildBackground() {
+    const c = document.createElement('canvas');
+    c.width = TUNE.W; c.height = TUNE.H;
+    const g = c.getContext('2d');
+    const sky = g.createLinearGradient(0, 0, 0, TUNE.H);
     sky.addColorStop(0, '#07091c'); sky.addColorStop(.55, '#0a0d29'); sky.addColorStop(1, '#0d0a24');
-    ctx.fillStyle = sky; ctx.fillRect(0, 0, TUNE.W, TUNE.H);
-
-    ctx.save();
+    g.fillStyle = sky; g.fillRect(0, 0, TUNE.W, TUNE.H);
     // 远景城市剪影（两层）
     for (let layer = 0; layer < 2; layer++) {
       const baseY = layer === 0 ? TUNE.H * 0.52 : TUNE.H * 0.68;
-      ctx.fillStyle = layer === 0 ? '#0b1030' : '#0e1438';
+      const dark = layer === 0 ? '#0b1030' : '#0e1438';
+      g.fillStyle = dark;
       const bw = layer === 0 ? 78 : 54;
       for (let i = -1; i < Math.ceil(TUNE.W / bw) + 1; i++) {
         const seed = (i * 37 + layer * 91) % 97;
         const h = (layer === 0 ? 70 : 110) + (seed % 5) * 26 + Math.sin(i * 2.3 + layer) * 18;
         const bx = i * bw + (layer === 0 ? 0 : bw * .4);
-        ctx.fillRect(bx, baseY - h, bw - 6, h + 8);
+        g.fillRect(bx, baseY - h, bw - 6, h + 8);
         // 楼顶霓虹描边
-        ctx.fillStyle = layer === 0 ? 'rgba(56,232,255,.16)' : 'rgba(124,108,255,.18)';
-        ctx.fillRect(bx, baseY - h, bw - 6, 1.5);
-        ctx.fillStyle = layer === 0 ? '#0b1030' : '#0e1438';
+        g.fillStyle = layer === 0 ? 'rgba(56,232,255,.16)' : 'rgba(124,108,255,.18)';
+        g.fillRect(bx, baseY - h, bw - 6, 1.5);
+        g.fillStyle = dark;
         // 窗灯
         for (let wy = baseY - h + 10; wy < baseY - 6; wy += 13) {
           for (let wx = bx + 7; wx < bx + bw - 10; wx += 11) {
             const on = ((wx * 13 + wy * 7 + seed) % 11) < 4;
             if (!on) continue;
             const warm = (wx + wy + seed) % 5 === 0;
-            ctx.fillStyle = warm ? 'rgba(255,170,90,.5)' : 'rgba(56,232,255,.42)';
-            ctx.fillRect(wx, wy, 3, 5);
+            g.fillStyle = warm ? 'rgba(255,170,90,.5)' : 'rgba(56,232,255,.42)';
+            g.fillRect(wx, wy, 3, 5);
           }
         }
-        ctx.fillStyle = layer === 0 ? '#0b1030' : '#0e1438';
+        g.fillStyle = dark;
       }
     }
     // 地面透视网格
-    ctx.strokeStyle = 'rgba(56,232,255,.12)'; ctx.lineWidth = 1;
+    g.strokeStyle = 'rgba(56,232,255,.12)'; g.lineWidth = 1;
     const horizon = TUNE.H * .72;
     for (let i = -10; i <= 10; i++) {
-      ctx.beginPath(); ctx.moveTo(TUNE.W/2 + i * 22, horizon); ctx.lineTo(TUNE.W/2 + i * 150, TUNE.H); ctx.stroke();
+      g.beginPath(); g.moveTo(TUNE.W/2 + i * 22, horizon); g.lineTo(TUNE.W/2 + i * 150, TUNE.H); g.stroke();
     }
     for (let j = 1; j <= 9; j++) {
       const y = horizon + Math.pow(j / 9, 2.1) * (TUNE.H - horizon);
-      ctx.globalAlpha = .35 + j * .05;
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(TUNE.W, y); ctx.stroke();
+      g.globalAlpha = .35 + j * .05;
+      g.beginPath(); g.moveTo(0, y); g.lineTo(TUNE.W, y); g.stroke();
     }
-    ctx.globalAlpha = 1;
+    g.globalAlpha = 1;
     // 扫描线
-    ctx.fillStyle = 'rgba(0,0,0,.07)';
-    for (let y = 0; y < TUNE.H; y += 4) ctx.fillRect(0, y, TUNE.W, 1);
-    ctx.restore();
-    const vg = ctx.createRadialGradient(TUNE.W/2, TUNE.H/2, TUNE.H*.18, TUNE.W/2, TUNE.H/2, TUNE.W*.75);
+    g.fillStyle = 'rgba(0,0,0,.07)';
+    for (let y = 0; y < TUNE.H; y += 4) g.fillRect(0, y, TUNE.W, 1);
+    const vg = g.createRadialGradient(TUNE.W/2, TUNE.H/2, TUNE.H*.18, TUNE.W/2, TUNE.H/2, TUNE.W*.75);
     vg.addColorStop(0, 'rgba(0,0,0,0)');
     vg.addColorStop(1, 'rgba(0,0,0,.55)');
-    ctx.fillStyle = vg; ctx.fillRect(0, 0, TUNE.W, TUNE.H);
+    g.fillStyle = vg; g.fillRect(0, 0, TUNE.W, TUNE.H);
+    return c;
+  }
+
+  // 逻辑坐标始终按 TUNE.W/TUNE.H，实际光栅化像素按显示尺寸来定。
+  // 手机上画布只显示 340px 宽，却按 960px 渲染等于白算 7 倍像素，是中低端机卡顿的主因。
+  let renderScale = 1;
+  let perfMask = 0; // 仅用于性能分项测量：1=敌人 2=敌弹 4=粒子 8=经验球 16=玩家弹
+  function render(now, realDt) {
+    ctx.setTransform(renderScale, 0, 0, renderScale, 0, 0);
+    ctx.drawImage(BG, 0, 0);
 
     // 震动（trauma^2，用真实时间衰减，正弦叠加避免随机抖动）
     trauma = Math.max(0, trauma - TUNE.TRAUMA_DECAY * realDt);
@@ -1232,7 +1292,7 @@
     }
 
     // 经验球：烘焙精灵，避免每颗实时 shadowBlur
-    for (const g of gems) {
+    for (const g of (perfMask & 8 ? [] : gems)) {
       const pl = 0.85 + 0.15 * Math.sin(now / 180 + g.t * 6);
       const sp = gemSprite(C.xp);
       const sc = (g.xp > 1 ? 1.25 : 1) * pl;
@@ -1246,7 +1306,7 @@
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     const playerTrail = Math.min(110, Math.round(TUNE.BULLET_SPEED * 0.2));
-    for (const b of bullets) {
+    for (const b of (perfMask & 16 ? [] : bullets)) {
       const col = b.hue || TUNE.NEON;
       const sp = boltSprite(col, b.r, playerTrail, true);
       ctx.save();
@@ -1258,7 +1318,7 @@
 
     // 敌人：按 y 排序，近处角色覆盖远处角色
     const drawList = [...enemies].sort((a, b) => a.y - b.y);
-    for (const e of drawList) {
+    for (const e of (perfMask & 1 ? [] : drawList)) {
       drawMonster(ctx, e, now, P.x, P.y);
       if (e.type === 'boss' || e.hp < e.maxHp) {
         const w = e.r * 2.4, ratio = Math.max(0, e.hp / e.maxHp);
@@ -1282,18 +1342,21 @@
       }
     }
 
-    // Boss 弹幕：烘焙精灵，粉紫/金色与玩家蓝色弹幕区分
-    if (ebullets.length) {
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
+    // Boss 弹幕：圆球直接贴图不旋转；只有带拖尾的散射弹需要转。
+    // 不再用 lighter：光晕已烘焙进精灵，移动端逐像素加法混合的代价远高于视觉收益。
+    if (!(perfMask & 2) && ebullets.length) {
       for (const b of ebullets) {
-        const sp = boltSprite(b.color, b.r, 30, b.kind === 'bolt');
-        ctx.save();
-        ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(b.vy, b.vx));
-        ctx.drawImage(sp, -sp._cx, -sp.height / 2);
-        ctx.restore();
+        if (b.kind === 'bolt') {
+          const sp = boltSprite(b.color, b.r, 22, true);
+          ctx.save();
+          ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(b.vy, b.vx));
+          ctx.drawImage(sp, -sp._cx, -sp.height / 2);
+          ctx.restore();
+        } else {
+          const sp = orbSprite(b.color, b.r);
+          ctx.drawImage(sp, b.x - sp._half, b.y - sp._half);
+        }
       }
-      ctx.restore();
     }
 
     // 环绕刀：双层刀身代替实时发光
@@ -1337,14 +1400,14 @@
     // 粒子 + 霓虹光环 + 高速火花（叠加发光）
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    particles.forEach(p => {
+    (perfMask & 4 ? [] : particles).forEach(p => {
       const k = 1 - p.t / p.life;
       ctx.globalAlpha = k;
       ctx.fillStyle = p.color;
       ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
     });
     // 冲击波光环
-    for (const r of rings) {
+    for (const r of (perfMask & 4 ? [] : rings)) {
       const k = 1 - r.t / r.life;
       ctx.strokeStyle = r.color;
       ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
@@ -1352,7 +1415,7 @@
       ctx.globalAlpha = k * (r.big ? .85 : .6); ctx.lineWidth = (r.big ? 5 : 3) * k + .5; ctx.stroke();
     }
     // 高速火花（带短拖尾）
-    for (const s of sparks) {
+    for (const s of (perfMask & 4 ? [] : sparks)) {
       const k = 1 - s.t / s.life;
       ctx.globalAlpha = k;
       ctx.strokeStyle = s.color;
@@ -1457,6 +1520,7 @@
     addXP: (n) => gainXP(n),
     hurt: (n) => { const old = iframe; iframe = 0; hurtPlayer(n); iframe = old; },
     setElapsed: (s) => { elapsed = s; },
+    setMask: (m) => { perfMask = m; },
   };
 
   // 按容器剩余空间缩放画布，避免手机上被压缩成一条
@@ -1469,10 +1533,17 @@
     if (h > availH) { h = availH; w = h * ratio; }
     cv.style.width = Math.floor(w) + 'px';
     cv.style.height = Math.floor(h) + 'px';
+    // 内部分辨率跟随实际屏幕像素：dpr 封顶 2（3x 屏再往上堆像素收益极小、发热掉帧明显）
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const pxW = Math.max(1, Math.min(TUNE.W, Math.round(w * dpr)));
+    const pxH = Math.max(1, Math.round(pxW / ratio));
+    if (cv.width !== pxW || cv.height !== pxH) { cv.width = pxW; cv.height = pxH; }
+    renderScale = pxW / TUNE.W;
   }
   window.addEventListener('resize', fitCanvas);
 
   // 初始
+  BG = buildBackground();
   refreshColors();
   reset();
   fitCanvas();
