@@ -208,7 +208,7 @@
     PICKUP_R: 62, MAGNET_SPEED: 340,
     SPAWN_BASE: 0.82, SPAWN_MIN: 0.13, WAVE_SEC: 18, BOSS_SEC: 60,
     IFRAME: 0.65, INVULN_START: 1.2,
-    TRAUMA_DECAY: 1.7, SHAKE_MAX: 15,
+    TRAUMA_DECAY: 2.5, SHAKE_MAX: 8,
     // 霓虹弹幕
     NEON: '#38e8ff', NEON2: '#7c6cff', NEON_PINK: '#ff4fd8',
     TRAIL_LEN: 14, RING_LIFE: 0.42,
@@ -331,7 +331,8 @@
     sparks.push({ x, y, vx, vy, color, t: 0, life: life || 0.3 });
   }
 
-  function addTrauma(v) { trauma = Math.min(1, trauma + v * (reduceShake ? 0.28 : 1)); }
+  // 高频割草下 trauma 会被反复叠加到顶，这里压低上限并加快衰减，保留冲击但不持续晃屏
+  function addTrauma(v) { trauma = Math.min(0.72, trauma + v * (reduceShake ? 0.2 : 0.6)); }
   function hitStop(ms) { const t = performance.now() + ms; if (t > freezeUntil) freezeUntil = t; }
   function flash(color, strength) {
     if (reduceFlash) { flashT = Math.max(flashT, 0.1); flashColor = color || '255,255,255'; return; }
@@ -367,7 +368,7 @@
     } else if (tier === 'large') {
       addTrauma(0.95); hitStop(60); burst(x, y, color, 34, 260); pop(0.14);
       ring(x, y, color, 92, true); ring(x, y, '#ffffff', 58, true);
-      flash(hexToRGB(color), 0.42);
+      flash(hexToRGB(color), 0.26);
     }
   }
   function hexToRGB(h) {
@@ -475,7 +476,7 @@
       spiralT: 0, spiralN: 0, spiralA: 0,
     });
     if (forceBoss) {
-      sfx.boss(); addTrauma(0.7); flash(hexToRGB(C.gold), 0.35);
+      sfx.boss(); addTrauma(0.7); flash(hexToRGB(C.gold), 0.22);
       floatText(TUNE.W / 2, 130, 'BOSS 来袭！', C.gold, true);
     }
   }
@@ -592,7 +593,7 @@
     }
     addTrauma(e.type === 'boss' ? 0.9 : e.type === 'tank' ? 0.34 : 0.16);
     if (e.type === 'boss') {
-      hitStop(70); flash(hexToRGB(C.gold), 0.4);
+      hitStop(70); flash(hexToRGB(C.gold), 0.26);
       ring(e.x, e.y, '#ffffff', 110, true); sfx.boss();
       // 弹幕清屏： Boss 倒下时所有弹丸炸成火花
       for (const b of ebullets) spark(b.x, b.y, b.vx * .3, b.vy * .3, b.color, .42);
@@ -611,7 +612,7 @@
     if (iframe > 0) return;
     P.hp -= dmg; iframe = TUNE.IFRAME;
     feedback('medium', P.x, P.y, C.hp);
-    flash(hexToRGB(C.hp), 0.38);
+    flash(hexToRGB(C.hp), 0.24);
     floatText(P.x, P.y - 22, '-' + dmg, C.hp, true);
     sfx.hurt();
     if (P.hp <= 0) die();
@@ -1283,7 +1284,7 @@
 
     // 震动（trauma^2，用真实时间衰减，正弦叠加避免随机抖动）
     trauma = Math.max(0, trauma - TUNE.TRAUMA_DECAY * realDt);
-    shakeT += realDt * 30;
+    shakeT += realDt * 18;
     ctx.save();
     if (trauma > 0) {
       const s = trauma * trauma;
