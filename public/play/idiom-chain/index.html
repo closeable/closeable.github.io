@@ -297,10 +297,90 @@
   }
   body.reduce-motion .fx-flash,
   body.reduce-motion .fx-particle { display: none; }
+
+  .scoreboard {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: rgba(255,255,255,.55); border: 1px solid var(--paper-deep);
+    border-radius: 12px; padding: 6px 10px; margin-bottom: 6px;
+  }
+  .score-side { flex: 1; text-align: center; min-width: 0; }
+  .score-name { font-size: 11px; color: var(--ink-soft); white-space: nowrap; }
+  .score-num {
+    font-family: "STKaiti", "KaiTi", serif; font-size: 28px;
+    font-weight: bold; color: var(--cinnabar); line-height: 1.15;
+  }
+  .score-charges { font-size: 10px; color: var(--ink-soft); white-space: nowrap; }
+  .score-center { text-align: center; min-width: 84px; font-size: 10px; color: var(--ink-soft); line-height: 1.5; }
+  .score-center b { font-size: 18px; color: var(--cinnabar); font-family: "STKaiti", "KaiTi", serif; }
+  .hearts { color: var(--cinnabar); letter-spacing: 1px; font-size: 12px; }
+  .action-bar { display: flex; gap: 6px; margin: 6px 0 2px; }
+  .action-bar button {
+    flex: 1; background: transparent; color: var(--ink-soft);
+    border: 1px solid var(--paper-deep); border-radius: 8px;
+    padding: 6px 8px; font-size: 12px; cursor: pointer;
+  }
+  .action-bar button:hover:not(:disabled) { background: rgba(255,255,255,.6); }
+  .action-bar button.active { background: var(--cinnabar); color: #fff; border-color: var(--cinnabar); }
+  .action-bar button:disabled { opacity: .4; cursor: not-allowed; }
+  .card.breakable { border-color: var(--cinnabar); box-shadow: 0 5px 14px rgba(178,58,46,.3); }
+  .card .difficulty {
+    position: absolute; top: 4px; left: 5px; font-family: sans-serif;
+    font-size: 8px; color: var(--cinnabar); letter-spacing: 0;
+  }
+
   @media (max-width: 560px) {
     h1 { font-size: 24px; }
     .card { width: 76px; height: 104px; font-size: 15px; }
     .played-card, .slot { width: 90px; }
+
+    .score-num { font-size: 21px; }
+    .score-center { min-width: 66px; font-size: 9px; }
+    .score-center b { font-size: 14px; }
+    .score-charges { font-size: 9px; }
+    .hearts { font-size: 10px; }
+    .action-bar button { padding: 4px 6px; font-size: 10px; }
+    .card .difficulty { font-size: 7px; }
+  }
+  /* Phone layout: keep the whole board visible without two screens of scrolling. */
+  @media (max-width: 560px) {
+    body { padding: 8px 8px 12px; }
+    header { margin-bottom: 6px; }
+    h1 { font-size: 20px; letter-spacing: 3px; }
+    .subtitle { font-size: 10px; margin-top: 3px; }
+    .hud { padding: 5px 8px; gap: 3px 8px; font-size: 10px; margin-bottom: 6px; }
+    .hud b { font-size: 12px; }
+    .hud .link b { font-size: 16px; }
+    .board { padding: 8px 10px 10px; border-radius: 12px; }
+    .zone-label { font-size: 10px; margin-bottom: 4px; }
+    .opponent-row { flex-wrap: wrap; min-height: 0; gap: 6px 8px; }
+    .opponent-row > div:first-child, .opponent-row > div:last-child { flex: 0 0 auto; }
+    .center-banner { order: 3; flex: 1 1 100%; text-align: center; font-size: 11px; line-height: 1.4; }
+    .center-banner .big { display: inline; font-size: 14px; letter-spacing: 1px; }
+    .center-banner .big::after { content: ' · '; }
+    .card-back { width: 38px; height: 54px; margin-left: -26px; font-size: 11px; border-width: 2px; }
+    .slot, .played-card { width: 74px; height: 58px; font-size: 13px; }
+    .played-row { min-height: 0; }
+    .played-row > div:last-child { font-size: 9px !important; line-height: 1.4 !important; }
+    .divider { margin: 6px 0; }
+    #hint, .hand-label > div:last-child { font-size: 9px; max-width: 58%; }
+    .hand { gap: 5px; min-height: 0; padding-top: 3px; }
+    .card { width: 60px; height: 82px; font-size: 13px; border-radius: 9px; letter-spacing: 0; }
+    .card .edge { font-size: 7px; bottom: 4px; }
+    .card .seal { font-size: 7px; top: 4px; right: 4px; }
+    footer { margin-top: 6px; font-size: 9px; gap: 6px; }
+    .ctrl { gap: 4px; }
+    .ctrl button { padding: 4px 7px; font-size: 10px; }
+    .dialog { padding: 20px 18px; }
+    .dialog h2 { font-size: 24px; }
+    .share-card { padding: 8px 10px; font-size: 13px; }
+    #toast { bottom: 12px; font-size: 11px; padding: 7px 14px; }
+    .score-num { font-size: 21px; }
+    .score-center { min-width: 66px; font-size: 9px; }
+    .score-center b { font-size: 14px; }
+    .score-charges { font-size: 9px; }
+    .hearts { font-size: 10px; }
+    .action-bar button { padding: 4px 6px; font-size: 10px; }
+    .card .difficulty { font-size: 7px; }
   }
 
   /* Site theme bridge: appended, never rewrites the verified light-theme rules. */
@@ -340,40 +420,27 @@
   :root[data-theme='dark'] .ctrl button:hover { background: rgba(255,255,255,.1); }
   :root[data-theme='dark'] .fx-word { text-shadow: 0 2px 10px rgba(0,0,0,.9); }
 
-  /* Blog phone frame: keep the whole board visible without two screens of scrolling. */
   @media (max-width: 560px) {
-    body { padding: 8px 8px 12px; }
-    header { margin-bottom: 6px; }
-    h1 { font-size: 20px; letter-spacing: 3px; }
-    .subtitle { font-size: 10px; margin-top: 3px; }
-    .hud { padding: 5px 8px; gap: 3px 8px; font-size: 10px; margin-bottom: 6px; }
-    .hud b { font-size: 12px; }
-    .hud .link b { font-size: 16px; }
-    .board { padding: 8px 10px 10px; border-radius: 12px; }
-    .zone-label { font-size: 10px; margin-bottom: 4px; }
-    .opponent-row { flex-wrap: wrap; min-height: 0; gap: 6px 8px; }
-    .opponent-row > div:first-child, .opponent-row > div:last-child { flex: 0 0 auto; }
-    /* Put the banner on its own line; a squeezed flex column made it stack vertically. */
-    .center-banner { order: 3; flex: 1 1 100%; text-align: center; font-size: 11px; line-height: 1.4; }
-    .center-banner .big { display: inline; font-size: 14px; letter-spacing: 1px; }
-    .center-banner .big::after { content: ' · '; }
-    .card-back { width: 38px; height: 54px; margin-left: -26px; font-size: 11px; border-width: 2px; }
-    .slot, .played-card { width: 74px; height: 58px; font-size: 13px; }
-    .played-row { min-height: 0; }
-    .played-row > div:last-child { font-size: 9px !important; line-height: 1.4 !important; }
-    .divider { margin: 6px 0; }
-    #hint, .hand-label > div:last-child { font-size: 9px; max-width: 58%; }
-    .hand { gap: 5px; min-height: 0; padding-top: 3px; }
-    .card { width: 60px; height: 82px; font-size: 13px; border-radius: 9px; letter-spacing: 0; }
-    .card .edge { font-size: 7px; bottom: 4px; }
-    .card .seal { font-size: 7px; top: 4px; right: 4px; }
-    footer { margin-top: 6px; font-size: 9px; gap: 6px; }
-    .ctrl { gap: 4px; }
-    .ctrl button { padding: 4px 7px; font-size: 10px; }
-    .dialog { padding: 20px 18px; }
-    .dialog h2 { font-size: 24px; }
-    .share-card { padding: 8px 10px; font-size: 13px; }
-    #toast { bottom: 12px; font-size: 11px; padding: 7px 14px; }
+    body { padding: 6px 6px 8px; }
+    header { margin-bottom: 4px; }
+    h1 { font-size: 18px; letter-spacing: 2px; }
+    .subtitle { font-size: 9px; margin-top: 2px; }
+    .scoreboard { padding: 3px 6px; margin-bottom: 4px; }
+    .score-num { font-size: 18px; }
+    .score-charges { font-size: 8px; }
+    .hud { padding: 3px 6px; gap: 2px 6px; font-size: 9px; margin-bottom: 4px; }
+    .hud b { font-size: 11px; }
+    .board { padding: 6px 8px 8px; }
+    .slot, .played-card { width: 66px; height: 50px; }
+    .divider { margin: 4px 0; }
+    .action-bar { margin: 4px 0 2px; }
+    .action-bar button { padding: 3px 5px; font-size: 9px; }
+    .hand { gap: 4px; }
+    .card { width: 54px; height: 74px; font-size: 11px; }
+    .card .edge { font-size: 6px; }
+    .card .seal, .card .difficulty { font-size: 6px; }
+    footer { margin-top: 4px; font-size: 8px; }
+    .ctrl button { padding: 3px 5px; font-size: 9px; }
   }
 </style>
 </head>
@@ -381,12 +448,28 @@
 <div id="app">
   <header>
     <h1>小天成语接龙</h1>
-    <div class="subtitle"><span id="mode-label">随机对战</span> · 点击手牌出牌 · 按 R 重开</div>
+    <div class="subtitle"><span id="mode-label">随机对战</span> · 抢 120 分，或打空对手的心</div>
   </header>
+
+  <div class="scoreboard">
+    <div class="score-side">
+      <div class="score-name">你 <span class="hearts" id="hearts-player"></span></div>
+      <div class="score-num" id="score-player">0</div>
+      <div class="score-charges" id="charges-player"></div>
+    </div>
+    <div class="score-center">
+      <div>抢先 <b id="target-score">120</b> 分</div>
+      <div>链尾 <b id="hud-link-mini">任意</b></div>
+    </div>
+    <div class="score-side">
+      <div class="score-name">对手 <span class="hearts" id="hearts-ai"></span></div>
+      <div class="score-num" id="score-ai">0</div>
+      <div class="score-charges" id="charges-ai"></div>
+    </div>
+  </div>
 
   <div class="hud">
     <div>回合 <b id="hud-round">1</b></div>
-    <div class="link">请接 <b id="hud-link">任意</b></div>
     <div>牌堆 <b id="hud-deck">0</b></div>
     <div>我方手牌 <b id="hud-player">0</b></div>
     <div>对手手牌 <b id="hud-ai">0</b></div>
@@ -400,10 +483,7 @@
         <div class="zone-label">对手</div>
         <div class="back-stack" id="opponent-hand"></div>
       </div>
-      <div class="center-banner" id="banner">
-        <span class="big">接龙开始</span>
-        首张牌随意出
-      </div>
+      <div class="center-banner" id="banner"></div>
       <div>
         <div class="zone-label">对手出牌</div>
         <div class="slot" id="ai-played">—</div>
@@ -414,12 +494,12 @@
 
     <div class="hand-label">
       <div class="zone-label">我方出牌</div>
-      <div id="hint">牌的首字要接上上方那个字</div>
+      <div id="hint"></div>
     </div>
     <div class="played-row" id="player-played-slot">
       <div class="slot" id="player-played">—</div>
       <div style="font-size:12px;color:var(--ink-soft);line-height:1.7">
-        首尾同字的牌是「回环牌」<br>打出后对手要多抽一张
+        接牌 10 分起，连击每张 +5<br>断链自己扣心，对手接上可截胡 +8
       </div>
     </div>
 
@@ -429,11 +509,15 @@
       <div class="zone-label">你的手牌</div>
       <span id="legal-count">可出 0 张</span>
     </div>
+    <div class="action-bar">
+      <button id="break-btn" title="改写链尾">⚡ 断链</button>
+      <button id="swap-btn" title="换掉全部手牌">🔄 换牌</button>
+    </div>
     <div class="hand" id="hand"></div>
   </div>
 
   <footer>
-    <div>规则：首张随意出，首字接上尾字即可（同音也算）；每回合最多连出 2 张，接不上自动抽牌换手。先出完手牌者胜。</div>
+    <div>规则：接不上自动抽牌，仍接不上扣 1 心；心归零或分数先到 120 分出胜负。按 R 重开。</div>
     <div class="ctrl">
       <button id="mode" title="切换每日挑战">每日挑战</button>
       <button id="toggle-sound" title="开关音效">音效 开</button>
@@ -470,14 +554,20 @@
 // Throwaway prototype engine. No DOM, no imports. Node + browser friendly.
 
 const CONFIG = {
-  HAND_SIZE: 7,
-  DECK_SIZE: 60,
-  MAX_CHAIN: 2,
-  AI_DELAY: 720,
-  LOOP_DRAW: 1,
+  HAND_SIZE: 6,
+  DECK_SIZE: 64,
+  TARGET_SCORE: 120,
+  LIVES: 3,
+  BREAK_CHARGES: 2,
+  SWAP_CHARGES: 2,
+  MAX_CHAIN: 3,
   DRAW_BIAS: 0.75,
-  OPENING_BIAS: 2,
-  MAX_SALVAGE: 12
+  BASE_POINTS: 10,
+  COMBO_BONUS: 5,
+  INTERCEPT_BONUS: 8,
+  SWAP_PENALTY: 5,
+  CLEAR_BONUS: 10,
+  AI_DELAY: 720
 };
 
 // Homophone groups keep the chain alive; each character belongs to one key only.
@@ -602,9 +692,16 @@ const RAW_IDIOMS = [
 const IDIOMS = Array.from(new Set(RAW_IDIOMS)).filter((text) => text.length === 4);
 const LINKABLE = Array.from(new Set(IDIOMS.map((idiom) => idiom[0])));
 
+
 function isDeadLink(link) {
   if (!link) return false;
   return !LINKABLE.some((first) => linkMatch(first, link));
+}
+
+// Same local date -> same board, so a daily puzzle is shared by everyone.
+function dailySeed(date) {
+  const d = date || new Date();
+  return (d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate()) >>> 0;
 }
 
 // Fixed-seed mulberry32. Deck RNG is private to the state so replays stay stable.
@@ -629,7 +726,7 @@ function shuffle(items, state) {
 
 function makeCard(text, index) {
   return {
-    id: `c${index}`,
+    id: 'c' + index,
     text,
     first: text[0],
     last: text[3],
@@ -641,10 +738,11 @@ function other(side) {
   return side === 'player' ? 'ai' : 'player';
 }
 
-// Same local date -> same board, so a daily puzzle is shared by everyone.
-function dailySeed(date) {
-  const d = date || new Date();
-  return (d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate()) >>> 0;
+// How many idioms START with this character. Low value = hard for the opponent.
+const OUT_DEGREE = {};
+for (const text of IDIOMS) OUT_DEGREE[text[0]] = (OUT_DEGREE[text[0]] || 0) + 1;
+function tailDifficulty(char) {
+  return OUT_DEGREE[char] || 0;
 }
 
 function createGame(seed) {
@@ -655,15 +753,21 @@ function createGame(seed) {
     discard: [],
     limbo: [],
     hands: { player: [], ai: [] },
-    lastPlayed: { player: null, ai: null },
+    scores: { player: 0, ai: 0 },
+    lives: { player: CONFIG.LIVES, ai: CONFIG.LIVES },
+    breaks: { player: CONFIG.BREAK_CHARGES, ai: CONFIG.BREAK_CHARGES },
+    swaps: { player: CONFIG.SWAP_CHARGES, ai: CONFIG.SWAP_CHARGES },
     linkChar: null,
     turn: 'player',
     round: 1,
     combo: { player: 0, ai: 0 },
     bestCombo: { player: 0, ai: 0 },
     chainCount: { player: 0, ai: 0 },
+    pendingIntercept: null,
+    lastPlayed: { player: null, ai: null },
     salvageUsed: 0,
     winner: null,
+    endReason: null,
     log: []
   };
   const pool = shuffle(IDIOMS.map(makeCard), state);
@@ -691,11 +795,10 @@ function createGame(seed) {
     }
   }
   if (rng(state) < 0.5) state.turn = 'ai';
-  ensurePlayable(state, state.turn);
   return state;
 }
 
-// A biased draw gives the player something to play next turn instead of a dead hand.
+// A mild bias keeps the game moving without removing the cost of a bad hand.
 function drawCard(state, side, biasChar) {
   if (!state.drawPile.length) return null;
   let index = state.drawPile.length - 1;
@@ -711,155 +814,219 @@ function drawCard(state, side, biasChar) {
   const card = state.drawPile[index];
   state.drawPile.splice(index, 1);
   state.hands[side].push(card);
-  state.combo[side] = 0;
   return card;
 }
 
-// One biased card at the start of a turn keeps the opener from being dead on arrival.
-function ensurePlayable(state, side) {
-  if (legalCards(state, side).length) return null;
-  const hasDeckAnswer = state.drawPile.some((card) => linkMatch(card.first, state.linkChar));
-  if (!hasDeckAnswer && state.salvageUsed < CONFIG.MAX_SALVAGE) {
-    const index = state.discard.findIndex((card) => linkMatch(card.first, state.linkChar));
-    if (index >= 0) {
-      const salvaged = state.discard.splice(index, 1)[0];
-      state.hands[side].push(salvaged);
-      state.combo[side] = 0;
-      state.salvageUsed += 1;
-      state.log.push(`${side}:salvage`);
-      return salvaged;
-    }
-  }
-  if (!state.drawPile.length) return null;
-  return drawCard(state, side, state.linkChar);
-}
-
 function isGloballyStuck(state) {
-  if (isDeadLink(state.linkChar)) return true;
+  if (!state.linkChar || isDeadLink(state.linkChar)) return true;
   const pools = [state.drawPile, state.discard, state.hands.player, state.hands.ai];
   return !pools.some((cards) => cards.some((card) => linkMatch(card.first, state.linkChar)));
 }
 
+// Full hand is only legal when no answer exists anywhere (fresh chain or dead tail).
 function legalCards(state, side) {
-  const hand = state.hands[side];
-  const matched = hand.filter((card) => linkMatch(card.first, state.linkChar));
-  if (matched.length) return matched;
-  if (isGloballyStuck(state)) return hand.slice(); // no answer exists anywhere: open the gate
-  return matched;
+  if (isGloballyStuck(state)) return state.hands[side].slice();
+  return state.hands[side].filter((card) => linkMatch(card.first, state.linkChar));
+}
+
+function award(state, side, points, reason) {
+  state.scores[side] += points;
+  state.log.push('score:' + side + ':' + points + ':' + reason);
+  if (state.scores[side] >= CONFIG.TARGET_SCORE) {
+    state.winner = side;
+    state.endReason = 'score';
+    state.log.push('win:' + side);
+  }
+}
+
+function damage(state, side) {
+  state.lives[side] = Math.max(0, state.lives[side] - 1);
+  state.combo[side] = 0;
+  state.log.push('life:' + side + ':' + state.lives[side]);
+  if (state.lives[side] === 0) {
+    state.winner = other(side);
+    state.endReason = 'lives';
+    state.log.push('win:' + other(side));
+  }
+}
+
+function endTurn(state, side) {
+  state.combo[side] = 0;
+  state.chainCount[side] = 0;
+  state.turn = other(side);
+  state.chainCount[state.turn] = 0;
+  if (side === 'ai') state.round += 1;
 }
 
 function playCard(state, side, cardId) {
   if (state.winner) return { ok: false, reason: 'finished' };
   if (state.turn !== side) return { ok: false, reason: 'not your turn' };
   const hand = state.hands[side];
-  const index = hand.findIndex((card) => card.id === cardId);
+  const index = hand.findIndex(function (c) { return c.id === cardId; });
   if (index < 0) return { ok: false, reason: 'not in hand' };
   const card = hand[index];
-  const playableIds = {};
-  legalCards(state, side).forEach((item) => { playableIds[item.id] = true; });
-  if (!playableIds[card.id]) {
+  if (!legalCards(state, side).some(function (c) { return c.id === cardId; })) {
     return { ok: false, reason: 'link mismatch' };
   }
+  const reset = isGloballyStuck(state) && card.first !== state.linkChar;
 
   hand.splice(index, 1);
-  state.limbo.push(card);
+  state.discard.push(card);
   state.linkChar = card.last;
+  state.lastPlayed[side] = card;
+
+  let points = CONFIG.BASE_POINTS + state.combo[side] * CONFIG.COMBO_BONUS;
+  let intercept = false;
+  if (state.pendingIntercept === side) {
+    points += CONFIG.INTERCEPT_BONUS;
+    intercept = true;
+    state.pendingIntercept = null;
+    state.log.push('intercept:' + side);
+  }
+  award(state, side, points, intercept ? 'intercept' : 'play');
+
   state.combo[side] += 1;
   if (state.combo[side] > state.bestCombo[side]) state.bestCombo[side] = state.combo[side];
   state.chainCount[side] += 1;
-  state.lastPlayed[side] = card;
 
   let forcedDraw = null;
   if (card.isLoop) {
     forcedDraw = drawCard(state, other(side));
-    state.log.push(`${side}:loop:${card.text}`);
+    state.log.push('loop:' + side);
   }
 
-  state.limbo = state.limbo.filter((item) => item.id !== card.id);
-  state.discard.push(card);
+  let cleared = false;
+  if (!state.winner && state.hands[side].length === 0 && state.drawPile.length) {
+    while (state.hands[side].length < CONFIG.HAND_SIZE && state.drawPile.length) {
+      drawCard(state, side);
+    }
+    award(state, side, CONFIG.CLEAR_BONUS, 'clear');
+    cleared = true;
+  }
 
   let chained = false;
-  if (hand.length === 0) {
-    state.winner = side;
-    state.log.push(`win:${side}`);
-  } else if (state.chainCount[side] >= CONFIG.MAX_CHAIN || !legalCards(state, side).length) {
-    state.chainCount[side] = 0;
-    state.combo[side] = 0;
-    state.turn = other(side);
-    state.chainCount[state.turn] = 0;
-    ensurePlayable(state, state.turn);
-    if (side === 'ai') state.round += 1;
-    state.log.push(`${side}:chain-end`);
-  } else {
+  if (!state.winner && (state.chainCount[side] >= CONFIG.MAX_CHAIN || !legalCards(state, side).length)) {
+    endTurn(state, side);
+    state.log.push('chain-end:' + side);
+  } else if (!state.winner) {
     chained = true;
-    state.log.push(`${side}:chain`);
   }
-  return { ok: true, card, forcedDraw, chained };
+  return { ok: true, card: card, points: points, intercept: intercept, forcedDraw: forcedDraw, chained: chained, reset: reset, cleared: cleared };
 }
 
-function passTurn(state, side) {
+// Spend a charge and a life to rewrite the tail. The opponent gets an intercept bonus if they answer.
+function breakChain(state, side, cardId) {
+  if (state.winner) return { ok: false, reason: 'finished' };
+  if (state.turn !== side) return { ok: false, reason: 'not your turn' };
+  if (state.breaks[side] <= 0) return { ok: false, reason: 'no break' };
+  if (state.lives[side] <= 1) return { ok: false, reason: 'low life' };
+  const hand = state.hands[side];
+  const index = hand.findIndex(function (c) { return c.id === cardId; });
+  if (index < 0) return { ok: false, reason: 'not in hand' };
+
+  const card = hand.splice(index, 1)[0];
+  state.discard.push(card);
+  state.breaks[side] -= 1;
+  state.linkChar = card.last;
+  state.lastPlayed[side] = card;
+  state.pendingIntercept = other(side);
+  damage(state, side);
+  if (!state.winner) endTurn(state, side);
+  state.log.push('break:' + side);
+  return { ok: true, card: card, life: state.lives[side], interceptedBy: other(side) };
+}
+
+// Reset a bad hand, but pay the opponent for it.
+function swapCards(state, side) {
+  if (state.winner) return { ok: false, reason: 'finished' };
+  if (state.turn !== side) return { ok: false, reason: 'not your turn' };
+  if (state.swaps[side] <= 0) return { ok: false, reason: 'no swap' };
+
+  state.swaps[side] -= 1;
+  for (const card of state.hands[side]) state.discard.push(card);
+  state.hands[side] = [];
+  for (let i = 0; i < CONFIG.HAND_SIZE; i++) {
+    if (!drawCard(state, side, state.linkChar)) break;
+  }
+  state.pendingIntercept = null;
+  award(state, other(side), CONFIG.SWAP_PENALTY, 'swap');
+  if (!state.winner) endTurn(state, side);
+  state.log.push('swap:' + side);
+  return { ok: true, penalty: CONFIG.SWAP_PENALTY };
+}
+
+// No legal card: draw once. If the draw still cannot answer, lose a life.
+function noMove(state, side) {
   if (state.winner) return { ok: false, reason: 'finished' };
   if (state.turn !== side) return { ok: false, reason: 'not your turn' };
   if (legalCards(state, side).length) return { ok: false, reason: 'has legal move' };
 
   const drawn = drawCard(state, side, state.linkChar);
-  if (!drawn) {
-    state.winner = other(side);
-    state.log.push(`exhausted:${side}`);
-    return { ok: true, drawn: null, exhausted: true };
+  if (drawn && linkMatch(drawn.first, state.linkChar)) {
+    state.log.push('draw-hit:' + side);
+    return { ok: true, drawn: drawn, continueTurn: true };
   }
-  state.chainCount[side] = 0;
-  state.combo[side] = 0;
-  state.turn = other(side);
-  state.chainCount[state.turn] = 0;
-  ensurePlayable(state, state.turn);
-  if (side === 'ai') state.round += 1;
-  state.log.push(`${side}:pass`);
-  return { ok: true, drawn, exhausted: false };
+  damage(state, side);
+  if (!state.winner) endTurn(state, side);
+  state.log.push('stuck:' + side);
+  return { ok: true, drawn: drawn, continueTurn: false, life: state.lives[side] };
 }
 
-// Greedy with one twist: prefer a tail that keeps own chain alive and is rare in the pool.
-function aiChoose(state) {
-  const legal = legalCards(state, 'ai');
-  if (!legal.length) return null;
-  const outDegree = {};
-  for (const card of IDIOMS) {
-    const key = card[0];
-    outDegree[key] = (outDegree[key] || 0) + 1;
-  }
-  let best = legal[0];
-  let bestScore = -Infinity;
-  for (const card of legal) {
-    const rest = state.hands.ai.filter((item) => item.id !== card.id);
-    const followUps = rest.filter((item) => linkMatch(item.first, card.last)).length;
-    const rareTail = (outDegree[card.last] || 0) <= 2 ? 1.2 : 0;
-    const pressure = state.hands.player.length <= 3 ? 2 : 0;
-    const loopValue = card.isLoop ? 1.5 + pressure : 0;
-    const score = followUps * 2 + loopValue + rareTail + rng(state) * 0.4;
-    if (score > bestScore) {
-      bestScore = score;
-      best = card;
+// Returns an action so the UI can animate a break / swap, not just a card.
+function aiChoose(state, side) {
+  side = side || 'ai';
+  const foe = other(side);
+  const legal = legalCards(state, side);
+  if (legal.length) {
+    let best = legal[0];
+    let bestScore = -Infinity;
+    for (const card of legal) {
+      const rest = state.hands[side].filter(function (c) { return c.id !== card.id; });
+      const followUps = rest.filter(function (c) { return linkMatch(c.first, card.last); }).length;
+      const difficulty = tailDifficulty(card.last);
+      const intercept = state.pendingIntercept === side ? CONFIG.INTERCEPT_BONUS : 0;
+      const loopValue = card.isLoop ? 2 : 0;
+      const score = followUps * 3 - difficulty * 0.5 + intercept + loopValue + rng(state) * 1.0;
+      if (score > bestScore) { bestScore = score; best = card; }
     }
+    return { type: 'play', cardId: best.id };
   }
-  return best;
+
+  if (state.breaks[side] > 0 && state.lives[side] > 1 && state.hands[side].length) {
+    let coldest = state.hands[side][0];
+    let lowest = Infinity;
+    for (const card of state.hands[side]) {
+      const difficulty = tailDifficulty(card.last);
+      if (difficulty < lowest) { lowest = difficulty; coldest = card; }
+    }
+    const urgent = state.combo[foe] >= 1 || state.scores[foe] >= CONFIG.TARGET_SCORE - 15;
+    if (lowest <= 2 || urgent) return { type: 'break', cardId: coldest.id };
+  }
+  if (state.swaps[side] > 0) return { type: 'swap' };
+  return { type: 'nomove' };
 }
 
 function allCardIds(state) {
   return []
     .concat(state.drawPile, state.discard, state.limbo, state.hands.player, state.hands.ai)
-    .map((card) => card.id);
+    .map(function (card) { return card.id; });
 }
 
 function hashState(state) {
   const key = {
     ids: allCardIds(state),
     hands: {
-      player: state.hands.player.map((c) => c.id),
-      ai: state.hands.ai.map((c) => c.id)
+      player: state.hands.player.map(function (c) { return c.id; }),
+      ai: state.hands.ai.map(function (c) { return c.id; })
     },
+    scores: state.scores,
+    lives: state.lives,
+    breaks: state.breaks,
+    swaps: state.swaps,
     linkChar: state.linkChar,
     turn: state.turn,
     round: state.round,
+    pendingIntercept: state.pendingIntercept,
     winner: state.winner,
     rngState: state.rngState
   };
@@ -869,15 +1036,19 @@ function hashState(state) {
 const Engine = {
   CONFIG,
   IDIOMS,
+  OUT_DEGREE,
   createGame,
   dailySeed,
   drawCard,
   legalCards,
   playCard,
-  passTurn,
+  breakChain,
+  swapCards,
+  noMove,
   aiChoose,
   linkMatch,
   isDeadLink,
+  tailDifficulty,
   allCardIds,
   hashState,
   rng,
@@ -927,7 +1098,7 @@ if (typeof window !== 'undefined') window.Engine = Engine;
   var masterGain = null;
   var muted = false;
   var reduceMotion = false;
-  var fxCount = { play: 0, loop: 0, combo: 0, draw: 0 };
+  var fxCount = { play: 0, loop: 0, combo: 0, draw: 0, break: 0, intercept: 0, swap: 0 };
   window.__idiomFx = fxCount;
 
   function initAudio() {
@@ -1104,16 +1275,22 @@ if (typeof window !== 'undefined') window.Engine = Engine;
     toastTimer = setTimeout(function () { node.classList.remove('show'); }, 1900);
   }
 
+  var actionMode = 'play'; // 'play' | 'break'
+
+  function bigMoment(label, tier) {
+    if (reduceMotion) return;
+    if (tier === 'break') { sfx('draw'); addTrauma(.52); hitStop(55); popWord(label || '断链！'); }
+    else if (tier === 'intercept') { sfx('combo'); addTrauma(.48); burst(10); popWord(label || '截胡 +8', true); }
+  }
+
   function newGame() {
     var seed = mode === 'daily'
       ? E.dailySeed()
       : ((Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0);
     state = E.createGame(seed);
     resultShown = false;
-    fxCount.play = 0;
-    fxCount.loop = 0;
-    fxCount.combo = 0;
-    fxCount.draw = 0;
+    actionMode = 'play';
+    ['play', 'loop', 'combo', 'draw', 'break', 'intercept', 'swap'].forEach(function (k) { fxCount[k] = 0; });
     el('share').textContent = '复制战绩';
     el('poster-panel').classList.add('hidden');
     el('mode-label').textContent = mode === 'daily'
@@ -1126,7 +1303,7 @@ if (typeof window !== 'undefined') window.Engine = Engine;
     el('player-played').className = 'slot';
     el('player-played').textContent = '—';
     render();
-    toast(state.turn === 'player' ? '本局你先手' : '本局对手先手');
+    toast(state.turn === 'player' ? '本局你先手 · 接牌抢分' : '本局对手先手');
     if (state.turn === 'ai') setTimeout(aiTurn, 620);
   }
 
@@ -1142,9 +1319,23 @@ if (typeof window !== 'undefined') window.Engine = Engine;
     void container.offsetWidth;
   }
 
+  function hearts(n) {
+    var out = '';
+    for (var i = 0; i < E.CONFIG.LIVES; i++) out += i < n ? '♥' : '♡';
+    return out;
+  }
+
   function render() {
+    el('score-player').textContent = state.scores.player;
+    el('score-ai').textContent = state.scores.ai;
+    el('hearts-player').textContent = hearts(state.lives.player);
+    el('hearts-ai').textContent = hearts(state.lives.ai);
+    el('charges-player').textContent = '⚡' + state.breaks.player + ' · 🔄' + state.swaps.player;
+    el('charges-ai').textContent = '⚡' + state.breaks.ai + ' · 🔄' + state.swaps.ai;
+    el('target-score').textContent = E.CONFIG.TARGET_SCORE;
+    el('hud-link-mini').textContent = state.linkChar || '任意';
+
     el('hud-round').textContent = state.round;
-    el('hud-link').textContent = state.linkChar || '任意';
     el('hud-deck').textContent = state.drawPile.length;
     el('hud-player').textContent = state.hands.player.length;
     el('hud-ai').textContent = state.hands.ai.length;
@@ -1172,28 +1363,53 @@ if (typeof window !== 'undefined') window.Engine = Engine;
     if (state.linkChar) {
       el('banner').innerHTML = '<span class="big">' + state.linkChar + '</span>以此字开头';
     } else {
-      el('banner').innerHTML = '<span class="big">接龙开始</span>首张牌随意出';
+      el('banner').innerHTML = '<span class="big">抢链开始</span>首张牌随意出';
     }
 
+    var myTurn = state.turn === 'player' && !state.winner;
     var legal = E.legalCards(state, 'player');
     var legalIds = {};
-    if (state.turn === 'player' && !state.winner) {
-      legal.forEach(function (card) { legalIds[card.id] = true; });
-    }
-    el('legal-count').textContent = state.turn === 'player'
-      ? '可出 ' + legal.length + ' 张'
+    if (myTurn) legal.forEach(function (card) { legalIds[card.id] = true; });
+    var canBreak = myTurn && state.breaks.player > 0 && state.lives.player > 1;
+
+    if (actionMode === 'break' && !canBreak) actionMode = 'play';
+
+    el('legal-count').textContent = myTurn
+      ? (actionMode === 'break' ? '选一张牌改写链尾' : '可出 ' + legal.length + ' 张')
       : '对手回合…';
-    el('hint').textContent = state.turn === 'player'
-      ? (legal.length ? '点高亮牌接字，同音也算，能接就继续出' : '接不上，自动抽牌换手')
-      : '稍等，对手正在出牌';
+    if (!myTurn) {
+      el('hint').textContent = '稍等，对手正在出牌';
+    } else if (actionMode === 'break') {
+      el('hint').textContent = '尾字难度越小越难接；断链扣 1 心，对手接上可截胡 +8';
+    } else if (legal.length) {
+      el('hint').textContent = '点高亮牌抢分 · 角标「难N」越小越能卡住对手';
+    } else {
+      el('hint').textContent = '接不上，自动抽一张；仍接不上扣 1 心';
+    }
+
+    el('break-btn').textContent = actionMode === 'break'
+      ? '取消断链'
+      : '⚡ 断链 (' + state.breaks.player + ')';
+    el('break-btn').classList.toggle('active', actionMode === 'break');
+    el('break-btn').disabled = !canBreak && actionMode !== 'break';
+    el('swap-btn').disabled = !myTurn || state.swaps.player <= 0;
+    el('swap-btn').textContent = '🔄 换牌 (' + state.swaps.player + ')';
 
     var hand = el('hand');
     hand.innerHTML = '';
     state.hands.player.forEach(function (card) {
       var node = document.createElement('div');
-      node.className = 'card' + (legalIds[card.id] ? ' playable' : ' muted');
+      var isBreak = actionMode === 'break';
+      var canPlay = !!legalIds[card.id];
+      node.className = 'card' + (isBreak ? (canBreak ? ' breakable' : ' muted') : (canPlay ? ' playable' : ' muted'));
       node.textContent = card.text;
       node.dataset.id = card.id;
+      if (myTurn && (isBreak ? canBreak : canPlay)) {
+        var diff = document.createElement('span');
+        diff.className = 'difficulty';
+        diff.textContent = '难' + E.tailDifficulty(card.last);
+        node.appendChild(diff);
+      }
       if (card.isLoop) {
         var seal = document.createElement('span');
         seal.className = 'seal';
@@ -1214,6 +1430,20 @@ if (typeof window !== 'undefined') window.Engine = Engine;
   function onCardClick(id, node) {
     if (state.winner) return;
     if (state.turn !== 'player') { toast('还没轮到你'); return; }
+
+    if (actionMode === 'break') {
+      var broken = E.breakChain(state, 'player', id);
+      if (!broken.ok) { toast('现在不能断链'); return; }
+      actionMode = 'play';
+      fxCount.break++;
+      bigMoment('断链！', 'break');
+      toast('链尾改成「' + broken.card.last + '」，你扣 1 心；对手接上将截胡 +8');
+      render();
+      if (state.winner) return showResult();
+      if (state.turn === 'ai') setTimeout(aiTurn, E.CONFIG.AI_DELAY);
+      return;
+    }
+
     var comboBefore = state.combo.player;
     var result = E.playCard(state, 'player', id);
     if (!result.ok) {
@@ -1223,16 +1453,22 @@ if (typeof window !== 'undefined') window.Engine = Engine;
       toast(result.reason === 'link mismatch' ? '首字接不上' : '现在不能出这张');
       return;
     }
-    if (result.card.isLoop) {
+    if (result.intercept) {
+      fxCount.intercept++;
+      bigMoment('截胡 +8！', 'intercept');
+      toast('对手刚断链，你接上就是截胡 +8！');
+    } else if (result.card.isLoop) {
       fxCount.loop++;
       feedback('loop', '回环！');
-      toast('回环牌！对手多抽一张');
+      toast(result.cleared ? '回环牌！对手多抽一张，清台 +10' : '回环牌！对手多抽一张');
     } else if (comboBefore >= 1) {
       fxCount.combo++;
       feedback('combo', '连击 ' + (comboBefore + 1) + '！');
+      if (result.cleared) toast('清台 +10 分');
     } else {
       fxCount.play++;
       feedback('medium');
+      if (result.cleared) toast('清台 +10 分');
     }
     render();
     if (state.winner) return showResult();
@@ -1240,37 +1476,53 @@ if (typeof window !== 'undefined') window.Engine = Engine;
   }
 
   function maybeAutoPass() {
-    if (state.winner || state.turn !== 'player') return;
+    if (state.winner || state.turn !== 'player' || actionMode === 'break') return;
     if (E.legalCards(state, 'player').length) return;
-    var result = E.passTurn(state, 'player');
-    if (result.ok) {
-      fxCount.draw++;
-      sfx('draw');
-      toast(result.exhausted ? '牌堆空了，接不上判负' : '接不上，抽一张并跳过');
+    var result = E.noMove(state, 'player');
+    if (!result.ok) return;
+    fxCount.draw++;
+    sfx('draw');
+    if (result.continueTurn) {
+      toast('抽到能接的牌，继续出！');
       render();
-      if (state.winner) return showResult();
-      setTimeout(aiTurn, 520);
+      return;
     }
+    toast(state.winner ? '接不上，心归零' : '接不上，扣 1 心并换手');
+    render();
+    if (state.winner) return showResult();
+    setTimeout(aiTurn, 520);
   }
 
   function aiTurn() {
     if (state.winner || state.turn !== 'ai') return;
-    var pick = E.aiChoose(state);
-    if (pick) {
-      var result = E.playCard(state, 'ai', pick.id);
-      if (result.card.isLoop) {
+    var a = E.aiChoose(state, 'ai');
+    if (a.type === 'play') {
+      var result = E.playCard(state, 'ai', a.cardId);
+      if (result.intercept) {
+        bigMoment('对手截胡 +8', 'intercept');
+        toast('对手接上了你的断链，截胡 +8');
+      } else if (result.card.isLoop) {
         fxCount.loop++;
         feedback('loop', '对手回环！');
         toast('对手打出回环牌，你多抽一张');
       } else {
         feedback('ai');
       }
+    } else if (a.type === 'break') {
+      var broken = E.breakChain(state, 'ai', a.cardId);
+      fxCount.break++;
+      bigMoment('对手断链！', 'break');
+      toast('对手改写链尾为「' + broken.card.last + '」，对手扣 1 心');
+    } else if (a.type === 'swap') {
+      var swapped = E.swapCards(state, 'ai');
+      fxCount.swap++;
+      toast('对手换牌，你白得 ' + swapped.penalty + ' 分');
     } else {
-      var pass = E.passTurn(state, 'ai');
-      if (pass.ok) {
-        fxCount.draw++;
-        sfx('draw');
-        toast('对手接不上，抽一张并跳过');
+      var pass = E.noMove(state, 'ai');
+      if (pass.continueTurn) {
+        toast('对手抽到能接的牌');
+      } else {
+        toast(state.winner ? '对手接不上，心归零' : '对手接不上，扣 1 心');
       }
     }
     render();
@@ -1283,9 +1535,14 @@ if (typeof window !== 'undefined') window.Engine = Engine;
     resultShown = true;
     var won = state.winner === 'player';
     recordResult(won);
-    el('result-title').textContent = won ? '妙语连珠，你赢了' : '这局差一点';
-    el('result-detail').textContent = '共 ' + state.round + ' 回合 · 牌堆剩 ' + state.drawPile.length + ' 张';
-    el('share-card').innerHTML = '<b>' + state.round + '</b> 回合 · 最高连击 <b>' + state.bestCombo.player + '</b> · 回环 <b>' + fxCount.loop + '</b> 次';
+    var reason = state.endReason === 'lives'
+      ? (won ? '对手心数归零' : '你的心数归零')
+      : '分数达到 ' + E.CONFIG.TARGET_SCORE;
+    el('result-title').textContent = won ? '抢链成功，你赢了' : '这局被对手抢先';
+    el('result-detail').textContent = reason + ' · 共 ' + state.round + ' 回合';
+    el('share-card').innerHTML = '你 <b>' + state.scores.player + '</b> 分 · 对手 <b>' + state.scores.ai
+      + '</b> 分<br>最高连击 <b>' + state.bestCombo.player + '</b> · 断链 <b>' + fxCount.break
+      + '</b> 次 · 截胡 <b>' + fxCount.intercept + '</b> 次';
     el('stats-line').textContent = '战绩 ' + stats.games + ' 战 ' + stats.wins + ' 胜 · 最高连击 '
       + stats.bestCombo + (stats.bestRounds ? ' · 最快 ' + stats.bestRounds + ' 回合' : '');
     el('overlay').classList.remove('hidden');
@@ -1295,8 +1552,9 @@ if (typeof window !== 'undefined') window.Engine = Engine;
 
   function shareText() {
     var won = state.winner === 'player';
-    return '【成语接龙·卡牌对战】' + (won ? '我' : '对手') + '用 ' + state.round + ' 回合接完了牌，最高连击 '
-      + state.bestCombo.player + '。来接我的龙：「' + (state.linkChar || '任意') + '」！';
+    return '【成语接龙·抢链】我 ' + state.scores.player + ' 分 vs 对手 ' + state.scores.ai
+      + ' 分，' + (won ? '赢了' : '惜败') + '。最高连击 ' + state.bestCombo.player
+      + '，断链 ' + fxCount.break + ' 次。来接我的龙：「' + (state.linkChar || '任意') + '」！';
   }
 
   function copyShare() {
@@ -1346,7 +1604,7 @@ if (typeof window !== 'undefined') window.Engine = Engine;
     ctx.textAlign = 'center';
     ctx.fillStyle = '#2b2622';
     ctx.font = 'bold 40px STKaiti, KaiTi, serif';
-    ctx.fillText('成语接龙 · 卡牌对战', 300, 110);
+    ctx.fillText('成语接龙 · 抢链对战', 300, 110);
     ctx.fillStyle = '#b23a2e';
     ctx.font = 'bold 180px STKaiti, KaiTi, serif';
     ctx.fillText(state.linkChar || '龙', 300, 330);
@@ -1355,8 +1613,11 @@ if (typeof window !== 'undefined') window.Engine = Engine;
     ctx.fillText('来接我的龙', 300, 380);
     ctx.fillStyle = '#2b2622';
     ctx.font = '30px STKaiti, KaiTi, serif';
-    ctx.fillText(state.round + ' 回合 · 最高连击 ' + state.bestCombo.player, 300, 470);
-    ctx.fillText('回环 ' + fxCount.loop + ' 次 · ' + (state.winner === 'player' ? '胜利' : '惜败'), 300, 520);
+    ctx.fillText('我 ' + state.scores.player + ' 分 · 对手 ' + state.scores.ai + ' 分', 300, 470);
+    ctx.fillText('最高连击 ' + state.bestCombo.player + ' · 断链 ' + fxCount.break, 300, 520);
+    ctx.fillStyle = '#b23a2e';
+    ctx.font = '26px STKaiti, KaiTi, serif';
+    ctx.fillText(state.winner === 'player' ? '抢链成功' : '惜败一局', 300, 590);
     ctx.strokeStyle = '#b23a2e';
     ctx.lineWidth = 3;
     ctx.strokeRect(468, 640, 84, 84);
@@ -1376,6 +1637,28 @@ if (typeof window !== 'undefined') window.Engine = Engine;
   el('poster').addEventListener('click', makePoster);
   el('poster-close').addEventListener('click', function () {
     el('poster-panel').classList.add('hidden');
+  });
+  el('break-btn').addEventListener('click', function () {
+    if (state.winner || state.turn !== 'player') { toast('还没轮到你'); return; }
+    if (actionMode === 'break') { actionMode = 'play'; render(); return; }
+    if (state.breaks.player <= 0) { toast('断链次数用完了'); return; }
+    if (state.lives.player <= 1) { toast('只剩 1 心，不能再断链'); return; }
+    actionMode = 'break';
+    sfx('ui');
+    render();
+    toast('选一张牌改写链尾：尾字难度越小，对手越难接');
+  });
+  el('swap-btn').addEventListener('click', function () {
+    if (state.winner || state.turn !== 'player') { toast('还没轮到你'); return; }
+    var result = E.swapCards(state, 'player');
+    if (!result.ok) { toast('换牌次数用完了'); return; }
+    fxCount.swap++;
+    actionMode = 'play';
+    sfx('draw');
+    toast('换牌完成，对手白得 ' + result.penalty + ' 分');
+    render();
+    if (state.winner) return showResult();
+    if (state.turn === 'ai') setTimeout(aiTurn, E.CONFIG.AI_DELAY);
   });
   el('mode').addEventListener('click', function () {
     mode = mode === 'daily' ? 'random' : 'daily';
