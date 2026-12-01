@@ -363,7 +363,7 @@
       ring(x, y, color, 18);
     } else if (tier === 'medium') {
       // 割草场景每秒命中几十次，这里再顿帧会让画面一卡一卡；改成纯物理反馈
-      addTrauma(0.30); burst(x, y, color, 9, 160); pop(0.05);
+      addTrauma(0.22); burst(x, y, color, 9, 160); pop(0.05);
       ring(x, y, color, 40);
     } else if (tier === 'large') {
       addTrauma(0.95); hitStop(60); burst(x, y, color, 34, 260); pop(0.14);
@@ -476,7 +476,7 @@
       spiralT: 0, spiralN: 0, spiralA: 0,
     });
     if (forceBoss) {
-      sfx.boss(); addTrauma(0.7); flash(hexToRGB(C.gold), 0.22);
+      sfx.boss(); addTrauma(0.25); flash(hexToRGB(C.gold), 0.14);
       floatText(TUNE.W / 2, 130, 'BOSS 来袭！', C.gold, true);
     }
   }
@@ -591,9 +591,9 @@
       const sa = Math.random() * Math.PI * 2, sv = (e.type === 'boss' ? 260 : 130) * (.5 + Math.random());
       spark(e.x, e.y, Math.cos(sa) * sv, Math.sin(sa) * sv, k % 2 ? TUNE.NEON : '#ffffff', .28 + Math.random() * .22);
     }
-    addTrauma(e.type === 'boss' ? 0.9 : e.type === 'tank' ? 0.34 : 0.16);
+    addTrauma(e.type === 'boss' ? 0.35 : e.type === 'tank' ? 0.22 : 0.12);
     if (e.type === 'boss') {
-      hitStop(70); flash(hexToRGB(C.gold), 0.26);
+      hitStop(70); flash(hexToRGB(C.gold), 0.16);
       ring(e.x, e.y, '#ffffff', 110, true); sfx.boss();
       // 弹幕清屏： Boss 倒下时所有弹丸炸成火花
       for (const b of ebullets) spark(b.x, b.y, b.vx * .3, b.vy * .3, b.color, .42);
