@@ -22,7 +22,8 @@ const { game } = Astro.props;
       <div class:list={['game-frame-wrap',
         { 'is-square': (game.aspect || '').replace(/\s/g, '') === '1/1' },
         { 'is-wide': game.slug === 'jump' },
-        { 'is-arena': game.slug === 'devour-planet' }
+        { 'is-arena': game.slug === 'devour-planet' },
+        { 'is-tall': game.slug === 'idiom-chain' }
       ]} id="game-frame-wrap" style={`aspect-ratio: ${game.aspect || '4 / 3'}`}>
         <iframe
           class="game-frame"
@@ -70,6 +71,8 @@ const { game } = Astro.props;
     .game-frame-wrap.is-wide { aspect-ratio: 1 / 1.05 !important; }
     /* 吞噬星球保持宽视野，但给一点额外高度容纳控制条 */
     .game-frame-wrap.is-arena { aspect-ratio: 4 / 3 !important; }
+    /* 成语接龙是纵向牌桌，竖屏给足高度，避免手牌和按钮被挤出可视区 */
+    .game-frame-wrap.is-tall { aspect-ratio: 1 / 1.65 !important; }
   }
   .game-tip { color: var(--muted); font-size: 13px; margin-top: 14px; }
 </style>

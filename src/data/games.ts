@@ -13,6 +13,16 @@ export interface Game {
 //          2) 在下面数组里加一条即可
 export const games: Game[] = [
   {
+    slug: 'idiom-chain',
+    title: '小天成语接龙',
+    emoji: '🀄',
+    cover: '/play/idiom-chain/preview.png',
+    desc: '成语卡牌对战：起手七张，首字接上对手的尾字就能连出，同音也算数。接不上自动抽牌换手，首尾同字的「回环牌」还能逼对手多抽一张。带连击特效、每日挑战（同日同题）、本地战绩和可下载的战绩海报；点一张牌就上手，一局一两分钟。',
+    tag: '卡牌',
+    aspect: '4 / 3',
+    date: '2026-12-01',
+  },
+  {
     slug: 'survivor',
     title: '小天幸存者',
     emoji: '⚔️',

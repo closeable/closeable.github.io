@@ -1,0 +1,1410 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>小天成语接龙 · 小天的AI作坊</title>
+<style>
+  :root {
+    --paper: #f6efdd;
+    --paper-deep: #e8dbba;
+    --ink: #2b2622;
+    --ink-soft: #6d6256;
+    --cinnabar: #b23a2e;
+    --jade: #3b6b62;
+    --gold: #c9973f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(circle at 50% 0%, #fbf7ec 0%, #e9dfc8 100%);
+    color: var(--ink);
+    font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    display: flex;
+    justify-content: center;
+    padding: 12px 12px 16px;
+  }
+  #app { width: 100%; max-width: 880px; }
+  header { text-align: center; margin-bottom: 8px; }
+  h1 {
+    margin: 0;
+    font-family: "STKaiti", "KaiTi", "PingFang SC", serif;
+    font-size: 26px;
+    letter-spacing: 5px;
+  }
+  .subtitle { color: var(--ink-soft); font-size: 12px; letter-spacing: 1px; margin-top: 5px; }
+  .hud {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 5px 12px;
+    background: rgba(255,255,255,.55);
+    border: 1px solid var(--paper-deep);
+    border-radius: 12px;
+    padding: 7px 10px;
+    margin-bottom: 8px;
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+  .hud > div { white-space: nowrap; flex: 0 0 auto; }
+  .hud b { color: var(--ink); font-size: 15px; margin-left: 4px; }
+  .hud .link b { color: var(--cinnabar); font-family: "STKaiti", "KaiTi", serif; font-size: 22px; }
+  .board {
+    position: relative;
+    background: linear-gradient(160deg, rgba(255,255,255,.7), rgba(246,239,221,.85));
+    border: 1px solid var(--paper-deep);
+    border-radius: 16px;
+    padding: 10px 14px 12px;
+    box-shadow: 0 8px 30px rgba(80,60,30,.10);
+  }
+  .zone-label { font-size: 12px; color: var(--ink-soft); letter-spacing: 2px; margin-bottom: 6px; }
+  .opponent-row, .played-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 74px;
+  }
+  .opponent-row { justify-content: space-between; }
+  .card-back {
+    width: 54px; height: 76px;
+    border-radius: 8px;
+    background: repeating-linear-gradient(45deg, var(--jade) 0 5px, #30594f 5px 10px);
+    border: 3px solid #f6efdd;
+    box-shadow: 0 2px 6px rgba(0,0,0,.18);
+    color: #f6efdd;
+    display: flex; align-items: center; justify-content: center;
+    font-family: "STKaiti", "KaiTi", serif;
+    font-size: 14px;
+    margin-left: -34px;
+  }
+  .card-back:first-child { margin-left: 0; }
+  .back-stack { display: flex; }
+  .center-banner {
+    text-align: center;
+    flex: 1;
+    font-family: "STKaiti", "KaiTi", serif;
+    color: var(--cinnabar);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .center-banner .big { display: block; font-size: 30px; letter-spacing: 2px; }
+  .slot {
+    width: 104px; height: 76px;
+    border: 1px dashed #cbbb98;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    color: #b6a88a;
+    font-size: 12px;
+    background: rgba(255,255,255,.35);
+  }
+  .played-card {
+    width: 104px; height: 76px;
+    border-radius: 10px;
+    background: linear-gradient(150deg, #fffdf5, var(--paper-deep));
+    border: 1px solid #d8c9a6;
+    box-shadow: 0 4px 12px rgba(80,60,30,.16);
+    display: flex; align-items: center; justify-content: center;
+    font-family: "STKaiti", "KaiTi", serif;
+    font-size: 18px;
+    letter-spacing: 1px;
+    position: relative;
+  }
+  .played-card .seal {
+    position: absolute; top: 3px; right: 4px;
+    font-size: 9px; font-family: sans-serif;
+    color: var(--cinnabar); border: 1px solid var(--cinnabar);
+    border-radius: 3px; padding: 0 2px;
+  }
+  .played-card.pop { animation: pop .32s ease-out; }
+  @keyframes pop {
+    0% { transform: scale(.65) translateY(-18px); opacity: .3; }
+    70% { transform: scale(1.08) translateY(0); opacity: 1; }
+    100% { transform: scale(1); }
+  }
+  .divider { height: 1px; background: var(--paper-deep); margin: 9px 0; }
+  .hand-label { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .hand-label > div:last-child { font-size: 11px; color: var(--ink-soft); text-align: right; max-width: 64%; line-height: 1.4; }
+  .hand {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-height: 112px;
+    padding-top: 4px;
+  }
+  .card {
+    width: 94px; height: 118px;
+    border-radius: 12px;
+    background: radial-gradient(circle at 20% 10%, #fffef9 0%, #f4e9d0 70%, #eadbb8 100%);
+    border: 2px solid #d8c9a6;
+    box-shadow: 0 4px 10px rgba(80,60,30,.14);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    font-family: "STKaiti", "KaiTi", "PingFang SC", serif;
+    font-size: 20px;
+    letter-spacing: 1px;
+    cursor: default;
+    position: relative;
+    transition: transform .14s ease, box-shadow .14s ease, opacity .14s ease;
+    user-select: none;
+  }
+  .card::before {
+    content: ""; position: absolute; inset: 4px;
+    border: 1px solid rgba(184,160,114,.38); border-radius: 8px;
+    pointer-events: none;
+  }
+  .card .edge {
+    position: absolute; bottom: 6px; left: 0; right: 0;
+    text-align: center; font-family: sans-serif; font-size: 9px;
+    color: var(--ink-soft); letter-spacing: 0;
+  }
+  .card .seal {
+    position: absolute; top: 6px; right: 6px;
+    font-family: sans-serif; font-size: 9px;
+    color: var(--cinnabar); border: 1px solid var(--cinnabar);
+    border-radius: 3px; padding: 1px 3px;
+  }
+  .card.playable {
+    cursor: pointer;
+    border-color: var(--gold);
+    box-shadow: 0 5px 14px rgba(160,110,30,.26);
+  }
+  .card.playable { animation: breathe 2.2s ease-in-out infinite; }
+  @keyframes breathe {
+    0%, 100% { box-shadow: 0 5px 14px rgba(160,110,30,.22); }
+    50% { box-shadow: 0 6px 22px rgba(160,110,30,.46); }
+  }
+  .card.playable:hover { transform: translateY(-10px); box-shadow: 0 12px 20px rgba(160,110,30,.3); }
+  .card.muted { opacity: .42; filter: grayscale(.5); }
+  .card.deny { animation: deny .25s ease; }
+  @keyframes deny {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+  }
+  footer {
+    display: flex; flex-wrap: wrap; gap: 10px;
+    align-items: center; justify-content: space-between;
+    margin-top: 8px;
+    font-size: 11px; color: var(--ink-soft);
+  }
+  button {
+    background: var(--jade);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 16px;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  button:hover { background: #2f574f; }
+  #toast {
+    position: fixed; left: 50%; bottom: 34px; transform: translateX(-50%) translateY(10px);
+    background: rgba(43,38,34,.92); color: #fff;
+    padding: 9px 18px; border-radius: 20px;
+    font-size: 13px; opacity: 0; pointer-events: none;
+    transition: opacity .2s, transform .2s;
+    z-index: 10;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .overlay {
+    position: fixed; inset: 0;
+    background: rgba(43,38,34,.55);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 20;
+  }
+  .overlay.hidden { display: none; }
+  .dialog {
+    background: var(--paper);
+    border-radius: 16px;
+    padding: 30px 40px;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,.25);
+  }
+  .dialog h2 { margin: 0 0 8px; font-family: "STKaiti", "KaiTi", serif; font-size: 32px; }
+  .dialog p { color: var(--ink-soft); font-size: 13px; margin: 0 0 14px; }
+  .share-card {
+    background: linear-gradient(150deg, #fffdf4, #eee0bf);
+    border: 1px solid #d8c9a6; border-radius: 10px;
+    padding: 10px 18px; margin: 0 0 18px;
+    font-family: "STKaiti", "KaiTi", serif; font-size: 16px; line-height: 1.9;
+  }
+  .share-card b { color: var(--cinnabar); font-size: 22px; }
+  .stats-line { font-size: 11px !important; margin: -8px 0 16px !important; }
+  .dialog-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .poster-panel {
+    position: fixed; inset: 0; z-index: 30;
+    background: rgba(43,38,34,.86);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 12px;
+  }
+  .poster-panel.hidden { display: none; }
+  .poster-panel img {
+    width: min(78vw, 360px); border-radius: 10px;
+    box-shadow: 0 12px 36px rgba(0,0,0,.4);
+  }
+  .poster-actions { display: flex; gap: 10px; }
+  .poster-actions a {
+    background: var(--jade); color: #fff; text-decoration: none;
+    border-radius: 8px; padding: 8px 16px; font-size: 13px;
+  }
+  .ctrl { display: flex; gap: 6px; }
+  .ctrl button {
+    background: transparent; color: var(--ink-soft);
+    border: 1px solid var(--paper-deep); padding: 6px 10px;
+    border-radius: 8px; font-size: 12px;
+  }
+  .ctrl button.off { opacity: .48; }
+  .ctrl button:hover { background: rgba(255,255,255,.6); }
+  .board { position: relative; }
+  .board.freeze { filter: contrast(1.08) saturate(1.12); }
+  #fx-layer {
+    position: absolute; inset: 0; z-index: 5;
+    pointer-events: none; overflow: hidden; border-radius: 16px;
+  }
+  .fx-word {
+    position: absolute; left: 50%; top: 46%;
+    transform: translate(-50%, -50%) scale(.4);
+    font-family: "STKaiti", "KaiTi", serif;
+    font-size: 40px; font-weight: bold;
+    color: var(--cinnabar);
+    text-shadow: 0 2px 10px rgba(255,255,255,.95);
+    opacity: 0; white-space: nowrap;
+    animation: fxWord .82s cubic-bezier(.2,1.4,.4,1) forwards;
+  }
+  .fx-word.gold { color: var(--gold); }
+  @keyframes fxWord {
+    0% { opacity: 0; transform: translate(-50%,-50%) scale(.4); }
+    24% { opacity: 1; transform: translate(-50%,-50%) scale(1.24); }
+    68% { opacity: 1; transform: translate(-50%,-62%) scale(1); }
+    100% { opacity: 0; transform: translate(-50%,-92%) scale(.96); }
+  }
+  .fx-flash {
+    position: absolute; inset: 0;
+    background: radial-gradient(circle, rgba(255,239,190,.8), transparent 72%);
+    opacity: 0; animation: fxFlash .4s ease-out forwards;
+  }
+  @keyframes fxFlash { 0% { opacity: .8; } 100% { opacity: 0; } }
+  .fx-particle {
+    position: absolute; left: 50%; top: 48%;
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--gold);
+    animation: fxParticle .62s ease-out forwards;
+  }
+  @keyframes fxParticle {
+    0% { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+    100% { opacity: 0; transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(.2); }
+  }
+  body.reduce-motion .fx-flash,
+  body.reduce-motion .fx-particle { display: none; }
+  @media (max-width: 560px) {
+    h1 { font-size: 24px; }
+    .card { width: 76px; height: 104px; font-size: 15px; }
+    .played-card, .slot { width: 90px; }
+  }
+
+  /* Site theme bridge: appended, never rewrites the verified light-theme rules. */
+  :root[data-theme='dark'] {
+    --paper: #24272f;
+    --paper-deep: #3a3d47;
+    --ink: #ece7dc;
+    --ink-soft: #a9a496;
+    --cinnabar: #e0735f;
+    --jade: #5f9a8d;
+    --gold: #d9ad5f;
+  }
+  :root[data-theme='dark'] body {
+    background: radial-gradient(circle at 50% 0%, #1b1e24 0%, #101216 100%);
+  }
+  :root[data-theme='dark'] .hud { background: rgba(255,255,255,.06); }
+  :root[data-theme='dark'] .board {
+    background: linear-gradient(160deg, rgba(255,255,255,.06), rgba(36,39,47,.92));
+    box-shadow: 0 8px 30px rgba(0,0,0,.38);
+  }
+  :root[data-theme='dark'] .card {
+    background: radial-gradient(circle at 20% 10%, #3b3e48 0%, #2e313a 70%, #26282f 100%);
+    border-color: #55503f; box-shadow: 0 4px 10px rgba(0,0,0,.36);
+  }
+  :root[data-theme='dark'] .card::before { border-color: rgba(200,180,130,.22); }
+  :root[data-theme='dark'] .played-card {
+    background: linear-gradient(150deg, #343740, #23262e); border-color: #55503f;
+  }
+  :root[data-theme='dark'] .slot {
+    border-color: #55503f; color: #8b8778; background: rgba(255,255,255,.04);
+  }
+  :root[data-theme='dark'] .divider { background: #3a3d47; }
+  :root[data-theme='dark'] .dialog { background: #262930; }
+  :root[data-theme='dark'] .share-card {
+    background: linear-gradient(150deg, #343740, #2a2c34); border-color: #55503f;
+  }
+  :root[data-theme='dark'] .ctrl button:hover { background: rgba(255,255,255,.1); }
+  :root[data-theme='dark'] .fx-word { text-shadow: 0 2px 10px rgba(0,0,0,.9); }
+
+  /* Blog phone frame: keep the whole board visible without two screens of scrolling. */
+  @media (max-width: 560px) {
+    body { padding: 8px 8px 12px; }
+    header { margin-bottom: 6px; }
+    h1 { font-size: 20px; letter-spacing: 3px; }
+    .subtitle { font-size: 10px; margin-top: 3px; }
+    .hud { padding: 5px 8px; gap: 3px 8px; font-size: 10px; margin-bottom: 6px; }
+    .hud b { font-size: 12px; }
+    .hud .link b { font-size: 16px; }
+    .board { padding: 8px 10px 10px; border-radius: 12px; }
+    .zone-label { font-size: 10px; margin-bottom: 4px; }
+    .opponent-row { flex-wrap: wrap; min-height: 0; gap: 6px 8px; }
+    .opponent-row > div:first-child, .opponent-row > div:last-child { flex: 0 0 auto; }
+    /* Put the banner on its own line; a squeezed flex column made it stack vertically. */
+    .center-banner { order: 3; flex: 1 1 100%; text-align: center; font-size: 11px; line-height: 1.4; }
+    .center-banner .big { display: inline; font-size: 14px; letter-spacing: 1px; }
+    .center-banner .big::after { content: ' · '; }
+    .card-back { width: 38px; height: 54px; margin-left: -26px; font-size: 11px; border-width: 2px; }
+    .slot, .played-card { width: 74px; height: 58px; font-size: 13px; }
+    .played-row { min-height: 0; }
+    .played-row > div:last-child { font-size: 9px !important; line-height: 1.4 !important; }
+    .divider { margin: 6px 0; }
+    #hint, .hand-label > div:last-child { font-size: 9px; max-width: 58%; }
+    .hand { gap: 5px; min-height: 0; padding-top: 3px; }
+    .card { width: 60px; height: 82px; font-size: 13px; border-radius: 9px; letter-spacing: 0; }
+    .card .edge { font-size: 7px; bottom: 4px; }
+    .card .seal { font-size: 7px; top: 4px; right: 4px; }
+    footer { margin-top: 6px; font-size: 9px; gap: 6px; }
+    .ctrl { gap: 4px; }
+    .ctrl button { padding: 4px 7px; font-size: 10px; }
+    .dialog { padding: 20px 18px; }
+    .dialog h2 { font-size: 24px; }
+    .share-card { padding: 8px 10px; font-size: 13px; }
+    #toast { bottom: 12px; font-size: 11px; padding: 7px 14px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>小天成语接龙</h1>
+    <div class="subtitle"><span id="mode-label">随机对战</span> · 点击手牌出牌 · 按 R 重开</div>
+  </header>
+
+  <div class="hud">
+    <div>回合 <b id="hud-round">1</b></div>
+    <div class="link">请接 <b id="hud-link">任意</b></div>
+    <div>牌堆 <b id="hud-deck">0</b></div>
+    <div>我方手牌 <b id="hud-player">0</b></div>
+    <div>对手手牌 <b id="hud-ai">0</b></div>
+    <div>连击 <b id="hud-combo">0</b></div>
+  </div>
+
+  <div class="board" id="board">
+    <div id="fx-layer"></div>
+    <div class="opponent-row">
+      <div>
+        <div class="zone-label">对手</div>
+        <div class="back-stack" id="opponent-hand"></div>
+      </div>
+      <div class="center-banner" id="banner">
+        <span class="big">接龙开始</span>
+        首张牌随意出
+      </div>
+      <div>
+        <div class="zone-label">对手出牌</div>
+        <div class="slot" id="ai-played">—</div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="hand-label">
+      <div class="zone-label">我方出牌</div>
+      <div id="hint">牌的首字要接上上方那个字</div>
+    </div>
+    <div class="played-row" id="player-played-slot">
+      <div class="slot" id="player-played">—</div>
+      <div style="font-size:12px;color:var(--ink-soft);line-height:1.7">
+        首尾同字的牌是「回环牌」<br>打出后对手要多抽一张
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="hand-label">
+      <div class="zone-label">你的手牌</div>
+      <span id="legal-count">可出 0 张</span>
+    </div>
+    <div class="hand" id="hand"></div>
+  </div>
+
+  <footer>
+    <div>规则：首张随意出，首字接上尾字即可（同音也算）；每回合最多连出 2 张，接不上自动抽牌换手。先出完手牌者胜。</div>
+    <div class="ctrl">
+      <button id="mode" title="切换每日挑战">每日挑战</button>
+      <button id="toggle-sound" title="开关音效">音效 开</button>
+      <button id="toggle-motion" title="开关动效">动效 开</button>
+      <button id="restart">重开一局 (R)</button>
+    </div>
+  </footer>
+</div>
+
+<div id="toast"></div>
+<div class="poster-panel hidden" id="poster-panel">
+  <img id="poster-img" alt="战绩分享图">
+  <div class="poster-actions">
+    <a id="poster-download" download="成语接龙战绩.png">下载图片</a>
+    <button id="poster-close">关闭</button>
+  </div>
+</div>
+<div class="overlay hidden" id="overlay">
+  <div class="dialog">
+    <h2 id="result-title">你赢了</h2>
+    <p id="result-detail"></p>
+    <div class="share-card" id="share-card"></div>
+    <p class="stats-line" id="stats-line"></p>
+    <div class="dialog-actions">
+      <button id="share">复制战绩</button>
+      <button id="poster">生成分享图</button>
+      <button id="again">再来一局</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* engine.js inlined for single-file blog hosting */
+// Throwaway prototype engine. No DOM, no imports. Node + browser friendly.
+
+const CONFIG = {
+  HAND_SIZE: 7,
+  DECK_SIZE: 60,
+  MAX_CHAIN: 2,
+  AI_DELAY: 720,
+  LOOP_DRAW: 1,
+  DRAW_BIAS: 0.75,
+  OPENING_BIAS: 2,
+  MAX_SALVAGE: 12
+};
+
+// Homophone groups keep the chain alive; each character belongs to one key only.
+const HOMOPHONE_GROUPS = [
+  '一依衣医伊', '人仁忍', '天添田', '海害', '空控', '后厚', '上尚', '水睡',
+  '成城程诚', '万完晚', '心新欣辛', '意义艺异', '风丰封峰缝', '静净敬',
+  '变便', '生声升胜', '龙笼', '虎护互', '神深身', '息西希', '马码', '功工公',
+  '名明鸣', '山善', '秀袖', '中忠终钟众', '尽进近', '美每', '足祖组',
+  '谋某', '金今斤', '玉语雨于', '月越悦', '光广', '目木母', '无吾五午物',
+  '有友又右油忧', '不步布部', '同通童痛', '力立利历里理', '大达', '手首守',
+  '来赖', '长常', '入如', '分纷', '争正证', '先仙闲', '白百摆', '家加佳',
+  '老劳', '壮状', '云匀', '散伞三', '花华滑', '香相想', '春纯', '流留柳',
+  '世事是市式试实十石时', '源远愿', '精经惊', '微为围维', '毒独读',
+  '将江姜', '防房芳', '举居局', '火伙祸', '出初', '前钱', '得德',
+  '影英鹰', '歌哥阁', '平评瓶', '赏上尚', '接街', '背备', '驰迟',
+  '刚钢', '自字', '其奇期', '全权', '赴复父', '效笑', '知之芝',
+  '淡旦但', '川穿', '烂滥', '针真', '地第', '色塞', '顺舜',
+  '秋丘', '寒含', '雕刁', '丈仗', '故固', '苟狗', '久九酒'
+];
+
+const PHONETIC = {};
+for (const group of HOMOPHONE_GROUPS) {
+  const key = group[0];
+  for (const character of group) PHONETIC[character] = key;
+}
+
+function linkMatch(first, link) {
+  if (!link) return true;
+  return first === link || (PHONETIC[first] !== undefined && PHONETIC[first] === PHONETIC[link]);
+}
+
+const RAW_IDIOMS = [
+  '一马当先', '一帆风顺', '一鸣惊人', '一心一意', '一箭双雕', '一举两得',
+  '一日千里', '一落千丈', '一见如故', '一丝不苟', '一往无前', '一视同仁',
+  '一诺千金', '一叶知秋', '一曝十寒', '一五一十',
+  '人山人海', '人定胜天', '人才辈出', '人尽皆知', '人心向背', '人云亦云',
+  '人多势众', '人无完人',
+  '天高云淡', '天马行空', '天衣无缝', '天罗地网', '天长地久', '天翻地覆',
+  '天外有天', '天灾人祸',
+  '海阔天空', '海纳百川', '海枯石烂', '海底捞针',
+  '空前绝后', '空穴来风', '空中楼阁',
+  '后来居上', '后发制人', '后顾之忧',
+  '上行下效', '上善若水', '上天入地',
+  '水到渠成', '水落石出', '水天一色', '水火不容',
+  '成千上万', '成竹在胸', '成家立业',
+  '万紫千红', '万无一失', '万众一心', '万事如意',
+  '心花怒放', '心想事成', '心口如一', '心安理得', '心旷神怡',
+  '意气风发', '意味深长', '意想不到', '意犹未尽',
+  '风平浪静', '风雨同舟', '风起云涌', '风和日丽',
+  '静观其变', '静水流深',
+  '变化多端', '变本加厉',
+  '生龙活虎', '生生不息', '生不逢时',
+  '龙飞凤舞', '龙腾虎跃', '龙马精神',
+  '虎头蛇尾', '虎背熊腰', '虎视眈眈',
+  '神采飞扬', '神机妙算', '神清气爽', '神乎其神',
+  '马到成功', '马不停蹄',
+  '功成名就', '功德无量',
+  '名扬四海', '名列前茅', '名副其实',
+  '山清水秀', '山穷水尽', '山盟海誓',
+  '秀外慧中',
+  '中流砥柱', '中原逐鹿',
+  '尽善尽美', '尽力而为', '尽心尽力',
+  '美中不足', '美不胜收',
+  '足智多谋', '足不出户',
+  '谋事在人',
+  '金玉满堂', '金榜题名', '金枝玉叶',
+  '玉兔东升', '玉洁冰清',
+  '日新月异', '日理万机', '日积月累', '日复一日',
+  '月明星稀', '月下花前',
+  '光阴似箭', '光彩夺目',
+  '目不转睛', '目中无人', '目瞪口呆', '目不暇接',
+  '无中生有', '无微不至', '无边无际', '无与伦比',
+  '有备无患', '有目共睹', '有口皆碑', '有始有终',
+  '不约而同', '不可思议', '不劳而获', '不翼而飞', '不胫而走',
+  '不甘示弱', '不遗余力',
+  '同舟共济', '同心协力', '同甘共苦',
+  '力挽狂澜', '力争上游', '力不从心', '力透纸背',
+  '大器晚成', '大显身手', '大惊小怪', '大公无私', '大材小用',
+  '手到擒来', '手忙脚乱', '手足情深',
+  '来日方长', '来龙去脉',
+  '长驱直入', '长年累月',
+  '入木三分', '入乡随俗',
+  '分秒必争', '分道扬镳',
+  '争先恐后',
+  '先发制人', '先入为主',
+  '明察秋毫', '明辨是非', '明目张胆',
+  '白手起家', '白日做梦', '白头偕老',
+  '家常便饭', '家喻户晓',
+  '老当益壮', '老马识途', '老态龙钟',
+  '壮志凌云',
+  '云开雾散', '云消雾散',
+  '散兵游勇',
+  '花好月圆', '花言巧语', '花团锦簇',
+  '语重心长',
+  '鸟语花香',
+  '香飘十里',
+  '春暖花开', '春风得意', '春华秋实',
+  '开门见山', '开天辟地', '开源节流',
+  '流水不腐', '流芳百世',
+  '世外桃源', '世态炎凉',
+  '源远流长',
+  '精益求精', '微乎其微', '忍无可忍', '以毒攻毒', '将心比心',
+  '防不胜防', '举不胜举', '痛定思痛', '年复一年',
+  '自相矛盾', '自食其力', '自强不息', '自给自足',
+  '其乐无穷',
+  '全力以赴',
+  '赴汤蹈火',
+  '火树银花', '火上浇油',
+  '油然而生',
+  '歌舞升平',
+  '平心而论', '平易近人',
+  '论功行赏',
+  '赏心悦目',
+  '接二连三',
+  '三心二意', '三顾茅庐', '三令五申',
+  '背道而驰',
+  '驰名中外',
+  '外柔内刚', '外强中干',
+  '刚正不阿'
+];
+
+const IDIOMS = Array.from(new Set(RAW_IDIOMS)).filter((text) => text.length === 4);
+const LINKABLE = Array.from(new Set(IDIOMS.map((idiom) => idiom[0])));
+
+function isDeadLink(link) {
+  if (!link) return false;
+  return !LINKABLE.some((first) => linkMatch(first, link));
+}
+
+// Fixed-seed mulberry32. Deck RNG is private to the state so replays stay stable.
+function rng(state) {
+  state.rngState = (state.rngState + 0x6d2b79f5) >>> 0;
+  let t = state.rngState;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+function shuffle(items, state) {
+  const out = items.slice();
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rng(state) * (i + 1));
+    const tmp = out[i];
+    out[i] = out[j];
+    out[j] = tmp;
+  }
+  return out;
+}
+
+function makeCard(text, index) {
+  return {
+    id: `c${index}`,
+    text,
+    first: text[0],
+    last: text[3],
+    isLoop: text[0] === text[3]
+  };
+}
+
+function other(side) {
+  return side === 'player' ? 'ai' : 'player';
+}
+
+// Same local date -> same board, so a daily puzzle is shared by everyone.
+function dailySeed(date) {
+  const d = date || new Date();
+  return (d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate()) >>> 0;
+}
+
+function createGame(seed) {
+  const state = {
+    seed: seed >>> 0,
+    rngState: seed >>> 0,
+    drawPile: [],
+    discard: [],
+    limbo: [],
+    hands: { player: [], ai: [] },
+    lastPlayed: { player: null, ai: null },
+    linkChar: null,
+    turn: 'player',
+    round: 1,
+    combo: { player: 0, ai: 0 },
+    bestCombo: { player: 0, ai: 0 },
+    chainCount: { player: 0, ai: 0 },
+    salvageUsed: 0,
+    winner: null,
+    log: []
+  };
+  const pool = shuffle(IDIOMS.map(makeCard), state);
+  state.drawPile = pool.slice(0, Math.min(CONFIG.DECK_SIZE, pool.length));
+  for (const side of ['player', 'ai']) {
+    const drawn = [];
+    for (let i = 0; i < CONFIG.HAND_SIZE; i++) {
+      const card = drawCard(state, side);
+      if (card) drawn.push(card);
+    }
+    state.hands[side] = [];
+    const anchorIndex = drawn.findIndex((card) => !isDeadLink(card.last));
+    if (anchorIndex < 0) {
+      state.hands[side] = drawn;
+      continue;
+    }
+    const anchor = drawn[anchorIndex];
+    for (let i = 0; i < drawn.length; i++) {
+      if (i === anchorIndex) {
+        state.hands[side].push(anchor);
+      } else {
+        state.drawPile.unshift(drawn[i]);
+        drawCard(state, side, anchor.last);
+      }
+    }
+  }
+  if (rng(state) < 0.5) state.turn = 'ai';
+  ensurePlayable(state, state.turn);
+  return state;
+}
+
+// A biased draw gives the player something to play next turn instead of a dead hand.
+function drawCard(state, side, biasChar) {
+  if (!state.drawPile.length) return null;
+  let index = state.drawPile.length - 1;
+  if (biasChar) {
+    const matches = [];
+    for (let i = 0; i < state.drawPile.length; i++) {
+      if (linkMatch(state.drawPile[i].first, biasChar)) matches.push(i);
+    }
+    if (matches.length && rng(state) < CONFIG.DRAW_BIAS) {
+      index = matches[Math.floor(rng(state) * matches.length)];
+    }
+  }
+  const card = state.drawPile[index];
+  state.drawPile.splice(index, 1);
+  state.hands[side].push(card);
+  state.combo[side] = 0;
+  return card;
+}
+
+// One biased card at the start of a turn keeps the opener from being dead on arrival.
+function ensurePlayable(state, side) {
+  if (legalCards(state, side).length) return null;
+  const hasDeckAnswer = state.drawPile.some((card) => linkMatch(card.first, state.linkChar));
+  if (!hasDeckAnswer && state.salvageUsed < CONFIG.MAX_SALVAGE) {
+    const index = state.discard.findIndex((card) => linkMatch(card.first, state.linkChar));
+    if (index >= 0) {
+      const salvaged = state.discard.splice(index, 1)[0];
+      state.hands[side].push(salvaged);
+      state.combo[side] = 0;
+      state.salvageUsed += 1;
+      state.log.push(`${side}:salvage`);
+      return salvaged;
+    }
+  }
+  if (!state.drawPile.length) return null;
+  return drawCard(state, side, state.linkChar);
+}
+
+function isGloballyStuck(state) {
+  if (isDeadLink(state.linkChar)) return true;
+  const pools = [state.drawPile, state.discard, state.hands.player, state.hands.ai];
+  return !pools.some((cards) => cards.some((card) => linkMatch(card.first, state.linkChar)));
+}
+
+function legalCards(state, side) {
+  const hand = state.hands[side];
+  const matched = hand.filter((card) => linkMatch(card.first, state.linkChar));
+  if (matched.length) return matched;
+  if (isGloballyStuck(state)) return hand.slice(); // no answer exists anywhere: open the gate
+  return matched;
+}
+
+function playCard(state, side, cardId) {
+  if (state.winner) return { ok: false, reason: 'finished' };
+  if (state.turn !== side) return { ok: false, reason: 'not your turn' };
+  const hand = state.hands[side];
+  const index = hand.findIndex((card) => card.id === cardId);
+  if (index < 0) return { ok: false, reason: 'not in hand' };
+  const card = hand[index];
+  const playableIds = {};
+  legalCards(state, side).forEach((item) => { playableIds[item.id] = true; });
+  if (!playableIds[card.id]) {
+    return { ok: false, reason: 'link mismatch' };
+  }
+
+  hand.splice(index, 1);
+  state.limbo.push(card);
+  state.linkChar = card.last;
+  state.combo[side] += 1;
+  if (state.combo[side] > state.bestCombo[side]) state.bestCombo[side] = state.combo[side];
+  state.chainCount[side] += 1;
+  state.lastPlayed[side] = card;
+
+  let forcedDraw = null;
+  if (card.isLoop) {
+    forcedDraw = drawCard(state, other(side));
+    state.log.push(`${side}:loop:${card.text}`);
+  }
+
+  state.limbo = state.limbo.filter((item) => item.id !== card.id);
+  state.discard.push(card);
+
+  let chained = false;
+  if (hand.length === 0) {
+    state.winner = side;
+    state.log.push(`win:${side}`);
+  } else if (state.chainCount[side] >= CONFIG.MAX_CHAIN || !legalCards(state, side).length) {
+    state.chainCount[side] = 0;
+    state.combo[side] = 0;
+    state.turn = other(side);
+    state.chainCount[state.turn] = 0;
+    ensurePlayable(state, state.turn);
+    if (side === 'ai') state.round += 1;
+    state.log.push(`${side}:chain-end`);
+  } else {
+    chained = true;
+    state.log.push(`${side}:chain`);
+  }
+  return { ok: true, card, forcedDraw, chained };
+}
+
+function passTurn(state, side) {
+  if (state.winner) return { ok: false, reason: 'finished' };
+  if (state.turn !== side) return { ok: false, reason: 'not your turn' };
+  if (legalCards(state, side).length) return { ok: false, reason: 'has legal move' };
+
+  const drawn = drawCard(state, side, state.linkChar);
+  if (!drawn) {
+    state.winner = other(side);
+    state.log.push(`exhausted:${side}`);
+    return { ok: true, drawn: null, exhausted: true };
+  }
+  state.chainCount[side] = 0;
+  state.combo[side] = 0;
+  state.turn = other(side);
+  state.chainCount[state.turn] = 0;
+  ensurePlayable(state, state.turn);
+  if (side === 'ai') state.round += 1;
+  state.log.push(`${side}:pass`);
+  return { ok: true, drawn, exhausted: false };
+}
+
+// Greedy with one twist: prefer a tail that keeps own chain alive and is rare in the pool.
+function aiChoose(state) {
+  const legal = legalCards(state, 'ai');
+  if (!legal.length) return null;
+  const outDegree = {};
+  for (const card of IDIOMS) {
+    const key = card[0];
+    outDegree[key] = (outDegree[key] || 0) + 1;
+  }
+  let best = legal[0];
+  let bestScore = -Infinity;
+  for (const card of legal) {
+    const rest = state.hands.ai.filter((item) => item.id !== card.id);
+    const followUps = rest.filter((item) => linkMatch(item.first, card.last)).length;
+    const rareTail = (outDegree[card.last] || 0) <= 2 ? 1.2 : 0;
+    const pressure = state.hands.player.length <= 3 ? 2 : 0;
+    const loopValue = card.isLoop ? 1.5 + pressure : 0;
+    const score = followUps * 2 + loopValue + rareTail + rng(state) * 0.4;
+    if (score > bestScore) {
+      bestScore = score;
+      best = card;
+    }
+  }
+  return best;
+}
+
+function allCardIds(state) {
+  return []
+    .concat(state.drawPile, state.discard, state.limbo, state.hands.player, state.hands.ai)
+    .map((card) => card.id);
+}
+
+function hashState(state) {
+  const key = {
+    ids: allCardIds(state),
+    hands: {
+      player: state.hands.player.map((c) => c.id),
+      ai: state.hands.ai.map((c) => c.id)
+    },
+    linkChar: state.linkChar,
+    turn: state.turn,
+    round: state.round,
+    winner: state.winner,
+    rngState: state.rngState
+  };
+  return JSON.stringify(key);
+}
+
+const Engine = {
+  CONFIG,
+  IDIOMS,
+  createGame,
+  dailySeed,
+  drawCard,
+  legalCards,
+  playCard,
+  passTurn,
+  aiChoose,
+  linkMatch,
+  isDeadLink,
+  allCardIds,
+  hashState,
+  rng,
+  shuffle,
+  makeCard
+};
+
+if (typeof module !== 'undefined' && module.exports) module.exports = Engine;
+if (typeof window !== 'undefined') window.Engine = Engine;
+
+</script>
+<script>
+(function () {
+  'use strict';
+  var E = window.Engine;
+  var state;
+  var toastTimer;
+
+  var el = function (id) { return document.getElementById(id); };
+
+  // ---- Retention: daily seed + local lifetime stats ----
+  var mode = 'random';
+  var resultShown = false;
+  var stats = { games: 0, wins: 0, bestCombo: 0, bestRounds: 0 };
+
+  function loadStats() {
+    try {
+      var saved = JSON.parse(localStorage.getItem('idiom-stats') || 'null');
+      if (saved && typeof saved.games === 'number') stats = saved;
+    } catch (error) { /* corrupt or unavailable storage */ }
+  }
+  function saveStats() {
+    try { localStorage.setItem('idiom-stats', JSON.stringify(stats)); }
+    catch (error) { /* storage unavailable */ }
+  }
+  function recordResult(won) {
+    stats.games += 1;
+    if (won) stats.wins += 1;
+    if (state.bestCombo.player > stats.bestCombo) stats.bestCombo = state.bestCombo.player;
+    if (won && (!stats.bestRounds || state.round < stats.bestRounds)) stats.bestRounds = state.round;
+    saveStats();
+  }
+  loadStats();
+
+  // ---- Audio: synthesised SFX, no external assets, one master bus ----
+  var audioCtx = null;
+  var masterGain = null;
+  var muted = false;
+  var reduceMotion = false;
+  var fxCount = { play: 0, loop: 0, combo: 0, draw: 0 };
+  window.__idiomFx = fxCount;
+
+  function initAudio() {
+    if (audioCtx || muted) return;
+    try {
+      var Ctor = window.AudioContext || window.webkitAudioContext;
+      if (!Ctor) return;
+      audioCtx = new Ctor();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.2;
+      masterGain.connect(audioCtx.destination);
+    } catch (error) { audioCtx = null; }
+  }
+
+  function tone(freq, delay, duration, type, volume) {
+    if (!audioCtx || muted) return;
+    var start = audioCtx.currentTime + delay;
+    var osc = audioCtx.createOscillator();
+    var gain = audioCtx.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(freq, start);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(volume, start + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+    osc.connect(gain);
+    gain.connect(masterGain);
+    osc.start(start);
+    osc.stop(start + duration + 0.02);
+  }
+
+  function noise(duration, volume, cutoff) {
+    if (!audioCtx || muted) return;
+    var length = Math.floor(audioCtx.sampleRate * duration);
+    var buffer = audioCtx.createBuffer(1, length, audioCtx.sampleRate);
+    var data = buffer.getChannelData(0);
+    for (var i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / length);
+    var source = audioCtx.createBufferSource();
+    source.buffer = buffer;
+    var filter = audioCtx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = cutoff || 1800;
+    var gain = audioCtx.createGain();
+    gain.gain.value = volume;
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(masterGain);
+    source.start();
+  }
+
+  function sfx(name) {
+    if (muted) return;
+    initAudio();
+    if (!audioCtx) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    if (name === 'play') { noise(.055, .28, 2400); tone(460, 0, .1, 'triangle', .18); }
+    else if (name === 'aiPlay') { noise(.045, .16, 1800); tone(330, 0, .08, 'triangle', .1); }
+    else if (name === 'loop') { tone(660, 0, .34, 'sine', .3); tone(990, .04, .3, 'triangle', .14); noise(.07, .3, 3000); }
+    else if (name === 'combo') { tone(523, 0, .12, 'sine', .2); tone(659, .09, .12, 'sine', .2); tone(784, .18, .18, 'sine', .22); }
+    else if (name === 'draw') { tone(220, 0, .13, 'sine', .16); }
+    else if (name === 'win') { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, i * .1, .3, 'triangle', .2); }); }
+    else if (name === 'lose') { [392, 330, 262].forEach(function (f, i) { tone(f, i * .12, .28, 'sine', .18); }); }
+    else if (name === 'ui') { tone(880, 0, .035, 'sine', .12); }
+  }
+
+  // ---- Juice: trauma shake, real-time hit-stop, overshoot words ----
+  var trauma = 0;
+  var shakeFrame = null;
+  var lastShakeTime = 0;
+  var shakeClock = 0;
+  var freezeId = 0;
+
+  function shakeStep(timestamp) {
+    if (!lastShakeTime) lastShakeTime = timestamp;
+    var dt = Math.min((timestamp - lastShakeTime) / 1000, .05);
+    lastShakeTime = timestamp;
+    trauma = Math.max(0, trauma - 1.8 * dt);
+    shakeClock += dt * 34;
+    var board = el('board');
+    if (trauma <= 0 || reduceMotion) {
+      board.style.transform = '';
+      trauma = 0;
+      shakeFrame = null;
+      lastShakeTime = 0;
+      return;
+    }
+    var strength = trauma * trauma;
+    var x = 9 * strength * Math.sin(shakeClock * 1.7);
+    var y = 6 * strength * Math.sin(shakeClock * 2.3);
+    board.style.transform = 'translate(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px)';
+    shakeFrame = requestAnimationFrame(shakeStep);
+  }
+
+  function addTrauma(amount) {
+    if (reduceMotion) return;
+    trauma = Math.min(1, trauma + amount);
+    if (!shakeFrame) shakeFrame = requestAnimationFrame(shakeStep);
+  }
+
+  function hitStop(ms) {
+    if (reduceMotion) return;
+    var id = ++freezeId;
+    var board = el('board');
+    board.classList.add('freeze');
+    setTimeout(function () { if (id === freezeId) board.classList.remove('freeze'); }, ms);
+  }
+
+  function popWord(text, gold) {
+    if (reduceMotion) return;
+    var node = document.createElement('div');
+    node.className = 'fx-word' + (gold ? ' gold' : '');
+    node.textContent = text;
+    el('fx-layer').appendChild(node);
+    setTimeout(function () { if (node.parentNode) node.parentNode.removeChild(node); }, 900);
+  }
+
+  function flash() {
+    if (reduceMotion) return;
+    var node = document.createElement('div');
+    node.className = 'fx-flash';
+    el('fx-layer').appendChild(node);
+    setTimeout(function () { if (node.parentNode) node.parentNode.removeChild(node); }, 450);
+  }
+
+  function burst(count) {
+    if (reduceMotion) return;
+    var layer = el('fx-layer');
+    for (var i = 0; i < count; i++) {
+      var node = document.createElement('span');
+      node.className = 'fx-particle';
+      var angle = (Math.PI * 2 * i) / count + Math.random() * .4;
+      var distance = 50 + Math.random() * 80;
+      node.style.setProperty('--tx', Math.cos(angle) * distance + 'px');
+      node.style.setProperty('--ty', Math.sin(angle) * distance + 'px');
+      node.style.animationDelay = (Math.random() * .08) + 's';
+      layer.appendChild(node);
+      (function (target) {
+        setTimeout(function () { if (target.parentNode) target.parentNode.removeChild(target); }, 800);
+      })(node);
+    }
+  }
+
+  function feedback(tier, label) {
+    if (tier === 'small') { sfx('ui'); return; }
+    if (tier === 'medium') { sfx('play'); addTrauma(.26); hitStop(45); return; }
+    if (tier === 'ai') { sfx('aiPlay'); addTrauma(.12); return; }
+    if (tier === 'loop') {
+      sfx('loop'); addTrauma(.78); hitStop(90); flash(); burst(12); popWord(label || '回环！');
+      return;
+    }
+    if (tier === 'combo') {
+      sfx('combo'); addTrauma(.42); hitStop(55); burst(8); popWord(label || '妙语连珠', true);
+    }
+  }
+
+  function applyPrefs() {
+    document.body.classList.toggle('reduce-motion', reduceMotion);
+    el('toggle-sound').textContent = muted ? '音效 关' : '音效 开';
+    el('toggle-motion').textContent = reduceMotion ? '动效 关' : '动效 开';
+    el('toggle-sound').classList.toggle('off', muted);
+    el('toggle-motion').classList.toggle('off', reduceMotion);
+  }
+
+  try {
+    muted = localStorage.getItem('idiom-muted') === '1';
+    reduceMotion = localStorage.getItem('idiom-reduce-motion') === '1';
+  } catch (error) { /* storage unavailable */ }
+  applyPrefs();
+
+  function toast(message) {
+    var node = el('toast');
+    node.textContent = message;
+    node.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { node.classList.remove('show'); }, 1900);
+  }
+
+  function newGame() {
+    var seed = mode === 'daily'
+      ? E.dailySeed()
+      : ((Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0);
+    state = E.createGame(seed);
+    resultShown = false;
+    fxCount.play = 0;
+    fxCount.loop = 0;
+    fxCount.combo = 0;
+    fxCount.draw = 0;
+    el('share').textContent = '复制战绩';
+    el('poster-panel').classList.add('hidden');
+    el('mode-label').textContent = mode === 'daily'
+      ? '每日挑战 · ' + new Date().toLocaleDateString('zh-CN')
+      : '随机对战';
+    el('mode').textContent = mode === 'daily' ? '随机对战' : '每日挑战';
+    el('overlay').classList.add('hidden');
+    el('ai-played').className = 'slot';
+    el('ai-played').textContent = '—';
+    el('player-played').className = 'slot';
+    el('player-played').textContent = '—';
+    render();
+    toast(state.turn === 'player' ? '本局你先手' : '本局对手先手');
+    if (state.turn === 'ai') setTimeout(aiTurn, 620);
+  }
+
+  function playedNode(card, container) {
+    container.className = 'played-card pop';
+    container.textContent = card.text;
+    if (card.isLoop) {
+      var seal = document.createElement('span');
+      seal.className = 'seal';
+      seal.textContent = '回环';
+      container.appendChild(seal);
+    }
+    void container.offsetWidth;
+  }
+
+  function render() {
+    el('hud-round').textContent = state.round;
+    el('hud-link').textContent = state.linkChar || '任意';
+    el('hud-deck').textContent = state.drawPile.length;
+    el('hud-player').textContent = state.hands.player.length;
+    el('hud-ai').textContent = state.hands.ai.length;
+    el('hud-combo').textContent = state.combo.player;
+
+    var backs = el('opponent-hand');
+    backs.innerHTML = '';
+    var count = Math.min(state.hands.ai.length, 8);
+    for (var i = 0; i < count; i++) {
+      var back = document.createElement('div');
+      back.className = 'card-back';
+      back.textContent = '卷';
+      backs.appendChild(back);
+    }
+    if (state.hands.ai.length > count) {
+      var more = document.createElement('div');
+      more.style.cssText = 'font-size:12px;color:var(--ink-soft);margin-left:6px';
+      more.textContent = '+' + (state.hands.ai.length - count);
+      backs.appendChild(more);
+    }
+
+    if (state.lastPlayed.ai) playedNode(state.lastPlayed.ai, el('ai-played'));
+    if (state.lastPlayed.player) playedNode(state.lastPlayed.player, el('player-played'));
+
+    if (state.linkChar) {
+      el('banner').innerHTML = '<span class="big">' + state.linkChar + '</span>以此字开头';
+    } else {
+      el('banner').innerHTML = '<span class="big">接龙开始</span>首张牌随意出';
+    }
+
+    var legal = E.legalCards(state, 'player');
+    var legalIds = {};
+    if (state.turn === 'player' && !state.winner) {
+      legal.forEach(function (card) { legalIds[card.id] = true; });
+    }
+    el('legal-count').textContent = state.turn === 'player'
+      ? '可出 ' + legal.length + ' 张'
+      : '对手回合…';
+    el('hint').textContent = state.turn === 'player'
+      ? (legal.length ? '点高亮牌接字，同音也算，能接就继续出' : '接不上，自动抽牌换手')
+      : '稍等，对手正在出牌';
+
+    var hand = el('hand');
+    hand.innerHTML = '';
+    state.hands.player.forEach(function (card) {
+      var node = document.createElement('div');
+      node.className = 'card' + (legalIds[card.id] ? ' playable' : ' muted');
+      node.textContent = card.text;
+      node.dataset.id = card.id;
+      if (card.isLoop) {
+        var seal = document.createElement('span');
+        seal.className = 'seal';
+        seal.textContent = '回环';
+        node.appendChild(seal);
+      }
+      var edge = document.createElement('span');
+      edge.className = 'edge';
+      edge.textContent = '首' + card.first + ' · 尾' + card.last;
+      node.appendChild(edge);
+      node.addEventListener('click', function () { onCardClick(card.id, node); });
+      hand.appendChild(node);
+    });
+
+    if (!state.winner) maybeAutoPass();
+  }
+
+  function onCardClick(id, node) {
+    if (state.winner) return;
+    if (state.turn !== 'player') { toast('还没轮到你'); return; }
+    var comboBefore = state.combo.player;
+    var result = E.playCard(state, 'player', id);
+    if (!result.ok) {
+      node.classList.remove('deny');
+      void node.offsetWidth;
+      node.classList.add('deny');
+      toast(result.reason === 'link mismatch' ? '首字接不上' : '现在不能出这张');
+      return;
+    }
+    if (result.card.isLoop) {
+      fxCount.loop++;
+      feedback('loop', '回环！');
+      toast('回环牌！对手多抽一张');
+    } else if (comboBefore >= 1) {
+      fxCount.combo++;
+      feedback('combo', '连击 ' + (comboBefore + 1) + '！');
+    } else {
+      fxCount.play++;
+      feedback('medium');
+    }
+    render();
+    if (state.winner) return showResult();
+    if (state.turn === 'ai') setTimeout(aiTurn, E.CONFIG.AI_DELAY);
+  }
+
+  function maybeAutoPass() {
+    if (state.winner || state.turn !== 'player') return;
+    if (E.legalCards(state, 'player').length) return;
+    var result = E.passTurn(state, 'player');
+    if (result.ok) {
+      fxCount.draw++;
+      sfx('draw');
+      toast(result.exhausted ? '牌堆空了，接不上判负' : '接不上，抽一张并跳过');
+      render();
+      if (state.winner) return showResult();
+      setTimeout(aiTurn, 520);
+    }
+  }
+
+  function aiTurn() {
+    if (state.winner || state.turn !== 'ai') return;
+    var pick = E.aiChoose(state);
+    if (pick) {
+      var result = E.playCard(state, 'ai', pick.id);
+      if (result.card.isLoop) {
+        fxCount.loop++;
+        feedback('loop', '对手回环！');
+        toast('对手打出回环牌，你多抽一张');
+      } else {
+        feedback('ai');
+      }
+    } else {
+      var pass = E.passTurn(state, 'ai');
+      if (pass.ok) {
+        fxCount.draw++;
+        sfx('draw');
+        toast('对手接不上，抽一张并跳过');
+      }
+    }
+    render();
+    if (state.winner) return showResult();
+    if (state.turn === 'ai') setTimeout(aiTurn, 460);
+  }
+
+  function showResult() {
+    if (resultShown) return;
+    resultShown = true;
+    var won = state.winner === 'player';
+    recordResult(won);
+    el('result-title').textContent = won ? '妙语连珠，你赢了' : '这局差一点';
+    el('result-detail').textContent = '共 ' + state.round + ' 回合 · 牌堆剩 ' + state.drawPile.length + ' 张';
+    el('share-card').innerHTML = '<b>' + state.round + '</b> 回合 · 最高连击 <b>' + state.bestCombo.player + '</b> · 回环 <b>' + fxCount.loop + '</b> 次';
+    el('stats-line').textContent = '战绩 ' + stats.games + ' 战 ' + stats.wins + ' 胜 · 最高连击 '
+      + stats.bestCombo + (stats.bestRounds ? ' · 最快 ' + stats.bestRounds + ' 回合' : '');
+    el('overlay').classList.remove('hidden');
+    el('again').focus();
+    sfx(won ? 'win' : 'lose');
+  }
+
+  function shareText() {
+    var won = state.winner === 'player';
+    return '【成语接龙·卡牌对战】' + (won ? '我' : '对手') + '用 ' + state.round + ' 回合接完了牌，最高连击 '
+      + state.bestCombo.player + '。来接我的龙：「' + (state.linkChar || '任意') + '」！';
+  }
+
+  function copyShare() {
+    var text = shareText();
+    function done() {
+      el('share').textContent = '已复制 ✓';
+      toast('战绩已复制，去炫耀吧');
+    }
+    function fallback() {
+      var area = document.createElement('textarea');
+      area.value = text;
+      document.body.appendChild(area);
+      area.select();
+      try { document.execCommand('copy'); done(); }
+      catch (error) { toast('复制失败，请手动选择'); }
+      document.body.removeChild(area);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  el('toggle-sound').addEventListener('click', function () {
+    muted = !muted;
+    try { localStorage.setItem('idiom-muted', muted ? '1' : '0'); } catch (error) { /* no storage */ }
+    if (!muted) sfx('ui');
+    applyPrefs();
+  });
+  el('toggle-motion').addEventListener('click', function () {
+    reduceMotion = !reduceMotion;
+    try { localStorage.setItem('idiom-reduce-motion', reduceMotion ? '1' : '0'); } catch (error) { /* no storage */ }
+    if (reduceMotion) el('board').style.transform = '';
+    applyPrefs();
+  });
+  function makePoster() {
+    var canvas = document.createElement('canvas');
+    canvas.width = 600;
+    canvas.height = 800;
+    var ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#f6efdd';
+    ctx.fillRect(0, 0, 600, 800);
+    ctx.strokeStyle = '#c9973f';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(24, 24, 552, 752);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#2b2622';
+    ctx.font = 'bold 40px STKaiti, KaiTi, serif';
+    ctx.fillText('成语接龙 · 卡牌对战', 300, 110);
+    ctx.fillStyle = '#b23a2e';
+    ctx.font = 'bold 180px STKaiti, KaiTi, serif';
+    ctx.fillText(state.linkChar || '龙', 300, 330);
+    ctx.fillStyle = '#6d6256';
+    ctx.font = '24px sans-serif';
+    ctx.fillText('来接我的龙', 300, 380);
+    ctx.fillStyle = '#2b2622';
+    ctx.font = '30px STKaiti, KaiTi, serif';
+    ctx.fillText(state.round + ' 回合 · 最高连击 ' + state.bestCombo.player, 300, 470);
+    ctx.fillText('回环 ' + fxCount.loop + ' 次 · ' + (state.winner === 'player' ? '胜利' : '惜败'), 300, 520);
+    ctx.strokeStyle = '#b23a2e';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(468, 640, 84, 84);
+    ctx.fillStyle = '#b23a2e';
+    ctx.font = '22px STKaiti, KaiTi, serif';
+    ctx.fillText('成语', 510, 676);
+    ctx.fillText('接龙', 510, 706);
+    ctx.fillStyle = '#6d6256';
+    ctx.font = '18px sans-serif';
+    ctx.fillText(mode === 'daily' ? '每日挑战 · 同日同题' : '随机对战', 300, 760);
+    var url = canvas.toDataURL('image/png');
+    el('poster-img').src = url;
+    el('poster-download').href = url;
+    el('poster-panel').classList.remove('hidden');
+  }
+
+  el('poster').addEventListener('click', makePoster);
+  el('poster-close').addEventListener('click', function () {
+    el('poster-panel').classList.add('hidden');
+  });
+  el('mode').addEventListener('click', function () {
+    mode = mode === 'daily' ? 'random' : 'daily';
+    newGame();
+    toast(mode === 'daily' ? '每日挑战：同日同题，比谁更快' : '已切回随机对战');
+  });
+  el('share').addEventListener('click', copyShare);
+  el('restart').addEventListener('click', newGame);
+  el('again').addEventListener('click', newGame);
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'r' || event.key === 'R') newGame();
+  });
+
+  newGame();
+})();
+</script>
+<script>
+  // Theme is pushed by the blog's game detail page on iframe load.
+  window.addEventListener('message', function (event) {
+    if (event && event.data && event.data.type === 'theme') {
+      document.documentElement.dataset.theme = event.data.theme === 'dark' ? 'dark' : 'light';
+    }
+  });
+  // Standalone open (not embedded): follow the OS preference by default.
+  try {
+    if (!window.frameElement && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      document.documentElement.dataset.theme = 'dark';
+    }
+  } catch (err) { /* cross-origin frameElement access */ }
+</script>
+</body>
+</html>
