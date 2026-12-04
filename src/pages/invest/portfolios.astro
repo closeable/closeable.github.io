@@ -1,6 +1,26 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { portfolios, snapshot, average, experiment, entryPlan } from '../../data/portfolio-compare';
+import { backtest } from '../../data/backtest';
+
+/** 对数轴：大模型组峰值 849 万，线性轴会把另外两组压成直线 */
+const BT_W = 900;
+const BT_H = 340;
+const BT_PAD = { l: 58, r: 16, t: 18, b: 30 };
+const btMin = 500_000;
+const btMax = 10_000_000;
+const btX = (i: number) => BT_PAD.l + (i / (backtest.dates.length - 1)) * (BT_W - BT_PAD.l - BT_PAD.r);
+const btY = (v: number) => {
+  const t = (Math.log(Math.max(v, btMin)) - Math.log(btMin)) / (Math.log(btMax) - Math.log(btMin));
+  return BT_PAD.t + (1 - t) * (BT_H - BT_PAD.t - BT_PAD.b);
+};
+const btPath = (values: number[]) => values.map((v, i) => `${i === 0 ? 'M' : 'L'}${btX(i).toFixed(1)},${btY(v).toFixed(1)}`).join(' ');
+const btTicks = [500_000, 1_000_000, 2_000_000, 5_000_000, 10_000_000];
+const btStats = [
+  { key: 'buffett' as const, name: '巴菲特组合', color: '#6366f1', end: backtest.series.buffett.at(-1)! },
+  { key: 'llm' as const, name: '大模型组合', color: '#f59e0b', end: backtest.series.llm.at(-1)! },
+  { key: 'cycle' as const, name: '周期组合', color: '#10b981', end: backtest.series.cycle.at(-1)! },
+];
 
 const allHoldings = portfolios.flatMap((p) => p.holdings.map((h) => ({ ...h, portfolio: p.name })));
 const plans = allHoldings.map((h) => ({ ...h, ...entryPlan(h) }));
@@ -141,6 +161,41 @@ const avgText = (p: (typeof portfolios)[number], key: 'pe' | 'pb' | 'dividend' |
       <p class="src">
         <b>这里只算「当前股价 × 建仓股数 + 账上现金」。</b>期间收到的股息按规则自动买入同一只股票，但累计买到了多少股要等派息公告和再投成交价确定，
         所以面板不估算这部分——三年后的完整资金量以 2029-12-04 开箱核算为准。接口失败时保留「—」，不会拿旧价格冒充实时值。
+      </p>
+    </section>
+
+    <section class="block">
+      <h2 class="block-title">历史回测曲线 · 同一段行情</h2>
+      <p class="block-sub">
+        起点 {backtest.start}（两只新股上市后的首个共同交易日），终点 {backtest.end}。
+        每组各 100 万、两只各半，前复权收盘价计算，未计股息再投与费用。<b>这是回测，不是实盘，也不是未来预测。</b>
+      </p>
+      <div class="bt-legend">
+        {btStats.map((s) => (
+          <span><i style={`background:${s.color}`}></i>{s.name}<b>{money(s.end)}</b></span>
+        ))}
+      </div>
+      <div class="bt-wrap">
+        <svg viewBox={`0 0 ${BT_W} ${BT_H}`} role="img" aria-label="三组组合历史回测净值曲线，纵轴为对数刻度">
+          {btTicks.map((t) => (
+            <g>
+              <line x1={BT_PAD.l} x2={BT_W - BT_PAD.r} y1={btY(t)} y2={btY(t)} class="bt-grid" />
+              <text x={BT_PAD.l - 8} y={btY(t) + 4} text-anchor="end" class="bt-label">{t >= 1_000_000 ? `${t / 10_000}万` : `${t / 10_000}万`}</text>
+            </g>
+          ))}
+          {[0, 20, 40, 60, 79].map((i) => (
+            <text x={btX(i)} y={BT_H - 8} text-anchor={i === 0 ? 'start' : i === 79 ? 'end' : 'middle'} class="bt-label">{backtest.dates[i].slice(2)}</text>
+          ))}
+          {btStats.map((s) => (
+            <path d={btPath(backtest.series[s.key])} fill="none" stroke={s.color} stroke-width="2" stroke-linejoin="round" />
+          ))}
+          <line x1={BT_PAD.l} x2={BT_W - BT_PAD.r} y1={btY(1_000_000)} y2={btY(1_000_000)} class="bt-base" />
+        </svg>
+      </div>
+      <p class="src">
+        纵轴为<b>对数刻度</b>：大模型组曾冲到约 849 万，线性轴会把另外两组压成一条直线。
+        读法：线的斜率比绝对高度更重要；三组起点都是 100 万，虚线是本金线。
+        数据来源：腾讯行情 fqkline 前复权日线，2026-12-04 拉取。回测按等权买入持有、不做再平衡，与实际建仓规则（整手、股息再投）不同。
       </p>
     </section>
 
@@ -433,6 +488,21 @@ const avgText = (p: (typeof portfolios)[number], key: 'pe' | 'pb' | 'dividend' |
   .block { margin-top: 52px; }
   .block-title { font-size: 20px; letter-spacing: .01em; }
   .block-sub { margin-top: 6px; font-size: 13px; color: var(--muted); line-height: 1.7; }
+
+  /* 回测曲线 */
+  .bt-legend { display: flex; flex-wrap: wrap; gap: 10px 20px; margin-top: 18px; }
+  .bt-legend span { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--text-soft); }
+  .bt-legend i { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .bt-legend b { color: var(--text); font-variant-numeric: tabular-nums; }
+  .bt-wrap {
+    margin-top: 14px; padding: 12px 8px 4px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+  }
+  .bt-wrap svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .bt-grid { stroke: var(--border); stroke-width: 1; stroke-dasharray: 3 5; }
+  .bt-base { stroke: var(--text-soft); stroke-width: 1; stroke-dasharray: 6 4; opacity: .5; }
+  .bt-label { fill: var(--muted); font-size: 10px; font-family: inherit; }
 
   /* 实时市值 */
   .live-block { margin-top: 34px; }
