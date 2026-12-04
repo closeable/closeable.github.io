@@ -26,7 +26,40 @@ export interface Holding {
   turnover: number;
   /** 总市值，亿港元 */
   cap: number;
+  /** 快照价，港元。用于按整手推算建仓基准 */
+  price: number;
+  /** 每手股数（港交所 lot） */
+  lot: number;
 }
+
+/** 三年实验的记账规则 */
+export const experiment = {
+  /** 每个组合的启动资金，港元 */
+  capital: 1_000_000,
+  /** 单只标的的建仓预算 */
+  perHolding: 500_000,
+  /** 建仓日 */
+  start: '2026-12-04',
+  /** 开箱日 */
+  review: '2029-12-04',
+  rule: '每组两只各 50 万，按快照价、整手买入；收到的股息自动买入同一只股票；三年内不看净值，2029-12-04 一起开箱。',
+};
+
+/** 按整手推算建仓基准；不预测未来价格 */
+export const entryPlan = (h: Holding) => {
+  const lotCost = h.price * h.lot;
+  const lots = Math.floor(experiment.perHolding / lotCost);
+  const cost = lots * lotCost;
+  const shares = lots * h.lot;
+  return {
+    lotCost,
+    lots,
+    shares,
+    cost,
+    cash: experiment.perHolding - cost,
+    annualDividend: cost * (h.dividend / 100),
+  };
+};
 
 export interface Portfolio {
   no: string;
@@ -57,10 +90,12 @@ export const portfolios: Portfolio[] = [
       {
         code: '09992.HK', name: '泡泡玛特', role: '潮玩 IP 与零售', weight: 50,
         pe: 11.65, pb: 7.04, dividend: 2.06, ytd: -27.94, fromHigh: -50.9, turnover: 0.11, cap: 1775.3,
+        price: 133.3, lot: 200,
       },
       {
         code: '00700.HK', name: '腾讯控股', role: '社交、游戏与广告平台', weight: 50,
         pe: 11.22, pb: 2.19, dividend: 1.57, ytd: -42.87, fromHigh: -46.5, turnover: 0.08, cap: 30842.3,
+        price: 339.2, lot: 100,
       },
     ],
   },
@@ -74,10 +109,12 @@ export const portfolios: Portfolio[] = [
       {
         code: '00100.HK', name: 'MINIMAX-W', role: '通用大模型（WVR 架构）', weight: 50,
         pe: null, pb: 2.98, dividend: 0, ytd: 2.36, fromHigh: -87.3, turnover: 18.79, cap: 595.3,
+        price: 168.9, lot: 20,
       },
       {
         code: '02513.HK', name: '智谱', role: '通用大模型，2026-01-08 上市', weight: 50,
         pe: null, pb: 3.29, dividend: 0, ytd: 202.24, fromHigh: -88.2, turnover: 8.54, cap: 1712.4,
+        price: 351.2, lot: 100,
       },
     ],
   },
@@ -91,10 +128,12 @@ export const portfolios: Portfolio[] = [
       {
         code: '00883.HK', name: '中国海洋石油', role: '上游油气开采', weight: 50,
         pe: 6.25, pb: 1.03, dividend: 6.98, ytd: 7.72, fromHigh: -27.6, turnover: 0.03, cap: 10142.9,
+        price: 21.34, lot: 1000,
       },
       {
         code: '02328.HK', name: '中国财险', role: '财产险承保与投资', weight: 50,
         pe: 6.8, pb: 1.08, dividend: 5.31, ytd: 9.77, fromHigh: -3.8, turnover: 0.10, cap: 3774.6,
+        price: 16.97, lot: 2000,
       },
     ],
   },
