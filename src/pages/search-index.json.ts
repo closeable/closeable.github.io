@@ -53,6 +53,7 @@ export const GET: APIRoute = async () => {
     { title: 'GEO 获客实战手册', desc: '让 AI 在被问到「哪家好」时说得出你：品牌诊断、事实台账、内容写法、信源投放、五层验证与止损节奏', category: '创业', tags: ['GEO', '生成式引擎优化', '获客', '品牌'], url: '/startup/geo-handbook/', type: '页面' as const },
     { title: '投资专栏', desc: '用工资里剩下的钱按固定纪律买宽基指数基金：挑指数、定配比、设卖出条件、一年一次再平衡。不推票、不承诺收益', category: '页面', tags: ['投资', '指数基金', '定投', '资产配置'], url: '/invest/', type: '页面' as const },
     { title: '指数基金定投入门', desc: '10 章完整流程：先算三个数、挑指数与基金、定投的真实数学、配比与再平衡、什么时候卖、五种死法与复盘表', category: '投资', tags: ['指数基金', '定投', '宽基', '费率', '再平衡'], url: '/invest/handbook/', type: '页面' as const },
+    { title: '股票组合对比', desc: '巴菲特组合、大模型组合、周期组合各 50/50，用同一时点的估值、股息、回撤与换手率看清三类资产的差别', category: '投资', tags: ['股票组合', '港股', '泡泡玛特', '腾讯', 'MiniMax', '智谱', '中海油', '中国财险'], url: '/invest/portfolios/', type: '页面' as const },
     { title: '关于作坊', desc: '关于小天和这间作坊，含联系方式', category: '页面', tags: [], url: '/about/', type: '页面' as const },
   ];
 

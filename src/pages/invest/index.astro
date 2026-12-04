@@ -44,6 +44,18 @@ const statusClass = (s: string) => (s === '已发布' ? 'done' : s === '写作�
       {principles.map((t) => <li>{t}</li>)}
     </ul>
 
+    <a class="compare-entry" href="/invest/portfolios/">
+      <div class="compare-entry-body">
+        <span class="compare-tag">对照实验 · 2026-12-04 快照</span>
+        <h2>三组股票组合，横着摆一遍</h2>
+        <p>
+          巴菲特组合（泡泡玛特 / 腾讯）、大模型组合（MiniMax / 智谱）、周期组合（中海油 / 中国财险），
+          每组 50/50。用同一时点的估值、股息、回撤和换手率看清楚它们根本不是同一类资产。不推荐个股，只讲结构。
+        </p>
+      </div>
+      <span class="compare-arrow" aria-hidden="true">→</span>
+    </a>
+
     <div class="handbook-list">
       {handbooks.map((h) => (
         h.href ? (
@@ -197,6 +209,21 @@ const statusClass = (s: string) => (s === '已发布' ? 'done' : s === '写作�
     width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
   }
 
+  /* 组合对照入口 */
+  .compare-entry {
+    display: flex; align-items: center; gap: 18px;
+    margin-top: 18px; padding: 22px 24px; max-width: 860px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); text-decoration: none;
+    box-shadow: var(--shadow); transition: border-color .2s, transform .2s;
+  }
+  .compare-entry:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .compare-entry-body { min-width: 0; }
+  .compare-tag { font-size: 11px; font-weight: 700; letter-spacing: .07em; color: var(--accent); }
+  .compare-entry h2 { margin-top: 7px; font-size: 17px; color: var(--text); }
+  .compare-entry p { margin-top: 7px; font-size: 13.5px; line-height: 1.75; color: var(--text-soft); }
+  .compare-arrow { margin-left: auto; flex-shrink: 0; font-size: 20px; color: var(--accent); }
+
   /* 手册入口卡 */
   .handbook-list {
     display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
@@ -319,7 +346,8 @@ const statusClass = (s: string) => (s === '已发布' ? 'done' : s === '写作�
     .epigraph { padding: 18px 18px 16px; }
     .epigraph blockquote p { font-size: 15.5px; }
     .handbook { padding: 18px 20px; gap: 14px; }
-    .handbook-arrow { display: none; }
+    .handbook-arrow, .compare-arrow { display: none; }
+    .compare-entry { padding: 18px 20px; }
     .topic { padding: 14px 10px; gap: 12px; }
     .note { grid-template-columns: 1fr auto; }
     .note-date { display: none; }

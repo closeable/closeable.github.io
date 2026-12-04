@@ -1,0 +1,334 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { portfolios, snapshot, average } from '../../data/portfolio-compare';
+
+const allHoldings = portfolios.flatMap((p) => p.holdings.map((h) => ({ ...h, portfolio: p.name })));
+const newListing = new Set(['00100.HK', '02513.HK']);
+const pct = (n: number) => `${n > 0 ? '+' : ''}${n.toFixed(2)}%`;
+const cls = (n: number) => (n > 0 ? 'up' : n < 0 ? 'down' : 'flat');
+const avgText = (p: (typeof portfolios)[number], key: 'pe' | 'pb' | 'dividend' | 'ytd' | 'fromHigh' | 'turnover', digits = 2) => {
+  const v = average(p, key);
+  return v === null ? '—' : `${v.toFixed(digits)}${key === 'dividend' || key === 'turnover' || key === 'ytd' || key === 'fromHigh' ? '%' : ''}`;
+};
+---
+
+<BaseLayout
+  title="股票组合对比 · 小天的AI作坊"
+  description="把三组各 50/50 的港股组合横着摆一遍：质量消费、未盈利大模型、低估值周期。用同一时点的估值、股息、回撤和换手率看清楚它们根本不是同一类资产。个人学习记录，不构成投资建议。"
+>
+  <div class="container pc">
+    <div class="page-head">
+      <h1>三组组合，横着摆一遍</h1>
+      <p>
+        巴菲特组合、大模型组合、周期组合，每组两只各 50%。这里不预测涨跌，只做一件事：
+        把同一时点的估值、股息、回撤和换手率放进同一张表，看清楚三组买的是什么。
+      </p>
+      <div class="snapshot">
+        <b>数据快照</b>
+        <span>{snapshot.date} · {snapshot.market} · 来源 {snapshot.source}</span>
+        <small>{snapshot.note}</small>
+      </div>
+    </div>
+
+    <div class="verdict">
+      <span class="verdict-label">先看结论</span>
+      <p>
+        三组不是同一类资产，不能放在一个收益排行里比高低。<b>巴菲特组合</b>买的是两门好生意的合理价格；
+        <b>周期组合</b>买的是 6~7 倍 PE 和 5%~7% 的现金流；<b>大模型组合</b>买的是尚未盈利的公司和一次价格发现，
+        它的换手率是另外四只的几十倍。把第三组跟前两组叫「组合」，只是形式上都是 50/50。
+      </p>
+    </div>
+
+    <section class="block">
+      <h2 class="block-title">01 · 三组画像</h2>
+      <p class="block-sub">画像指标按 50/50 做简单算术平均，只描述结构，不代表组合真实净值收益。</p>
+      <div class="pf-grid">
+        {portfolios.map((p) => (
+          <article class="pf-card">
+            <div class="pf-head">
+              <span class="pf-no">{p.no}</span>
+              <span class="pf-style">{p.style}</span>
+            </div>
+            <h3>{p.name}</h3>
+            <div class="pf-weights">
+              {p.holdings.map((h) => (
+                <div class="weight-row">
+                  <span class="weight-name">{h.name}</span>
+                  <span class="weight-bar"><i style={`width:${h.weight}%`}></i></span>
+                  <span class="weight-num">{h.weight}%</span>
+                </div>
+              ))}
+            </div>
+            <p class="pf-thesis">{p.thesis}</p>
+            <dl class="pf-stats">
+              <div><dt>平均 PE</dt><dd>{avgText(p, 'pe')}</dd></div>
+              <div><dt>平均 PB</dt><dd>{avgText(p, 'pb')}</dd></div>
+              <div><dt>平均股息率</dt><dd>{avgText(p, 'dividend')}</dd></div>
+              <div><dt>距 52 周高点</dt><dd class="down">{avgText(p, 'fromHigh')}</dd></div>
+            </dl>
+            <div class="pf-watch"><b>结构上看什么</b><p>{p.watch}</p></div>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <section class="block">
+      <h2 class="block-title">02 · 六只标的，一张表</h2>
+      <p class="block-sub">全部为港股，同一时点、同一数据源。红涨绿跌，按A股习惯。</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>标的</th>
+              <th>权重</th>
+              <th>PE</th>
+              <th>PB</th>
+              <th>股息率 TTM</th>
+              <th>年初至今</th>
+              <th>距 52 周高点</th>
+              <th>换手率</th>
+              <th>市值（亿港元）</th>
+            </tr>
+          </thead>
+          <tbody>
+            {allHoldings.map((h) => (
+              <tr>
+                <td class="cell-name">
+                  <b>{h.name}</b>
+                  <small>{h.code}{newListing.has(h.code) ? ' *' : ''}</small>
+                </td>
+                <td>{h.weight}%</td>
+                <td>{h.pe === null ? <span class="flat">亏损</span> : h.pe.toFixed(2)}</td>
+                <td>{h.pb.toFixed(2)}</td>
+                <td>{h.dividend.toFixed(2)}%</td>
+                <td class={cls(h.ytd)}>{pct(h.ytd)}</td>
+                <td class={cls(h.fromHigh)}>{pct(h.fromHigh)}</td>
+                <td>{h.turnover.toFixed(2)}%</td>
+                <td>{h.cap.toFixed(0)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="src">
+        * MiniMax 与智谱为 2026 年新上市，年初至今涨幅自上市日起算，口径与其余四只不同，不参与横向比较。
+        PE 为负代表公司亏损，不做平均。数据：westock-data，{snapshot.date} 港股盘中延时快照。
+      </p>
+    </section>
+
+    <section class="block">
+      <h2 class="block-title">03 · 三个维度，差别一眼看见</h2>
+      <p class="block-sub">横条按各自量纲归一化，只比较相对长短，不叠加。</p>
+      <div class="chart-grid">
+        <div class="chart-card">
+          <h3>股息率 TTM</h3>
+          <p class="chart-sub">周期组 5%~7%，另两组几乎不给现金回报。</p>
+          {[...allHoldings].sort((a, b) => b.dividend - a.dividend).map((h) => (
+            <div class="bar-row">
+              <span class="bar-label">{h.name}</span>
+              <span class="bar-track"><i class="bar-pos" style={`width:${(h.dividend / 7) * 100}%`}></i></span>
+              <span class="bar-value">{h.dividend.toFixed(2)}%</span>
+            </div>
+          ))}
+        </div>
+        <div class="chart-card">
+          <h3>距 52 周高点的回撤</h3>
+          <p class="chart-sub">同样在「低位」，从山顶跌下来和一直没涨上去是两回事。</p>
+          {[...allHoldings].sort((a, b) => a.fromHigh - b.fromHigh).map((h) => (
+            <div class="bar-row">
+              <span class="bar-label">{h.name}</span>
+              <span class="bar-track"><i class="bar-neg" style={`width:${(Math.abs(h.fromHigh) / 90) * 100}%`}></i></span>
+              <span class="bar-value down">{pct(h.fromHigh)}</span>
+            </div>
+          ))}
+        </div>
+        <div class="chart-card">
+          <h3>换手率</h3>
+          <p class="chart-sub">大模型组合的筹码每天都在换手，这是交易，不是持有。</p>
+          {[...allHoldings].sort((a, b) => b.turnover - a.turnover).map((h) => (
+            <div class="bar-row">
+              <span class="bar-label">{h.name}</span>
+              <span class="bar-track"><i class="bar-pos" style={`width:${(h.turnover / 20) * 100}%`}></i></span>
+              <span class="bar-value">{h.turnover.toFixed(2)}%</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2 class="block-title">04 · 组合视角：不能只挑好看的那一组</h2>
+      <div class="insights">
+        <div class="insight">
+          <span>01</span>
+          <div>
+            <b>前两组更像「投资」，第三组更像「交易」</b>
+            <p>判断标准不是名字，是换手率和盈利状态：一只每天换手 18.79% 的亏损公司，持有的时间尺度跟 6 倍 PE 的油气股完全不同。混在一起比收益，会把尺度差异抹平。</p>
+          </div>
+        </div>
+        <div class="insight">
+          <span>02</span>
+          <div>
+            <b>「都在低位」不等于「都被错杀」</b>
+            <p>腾讯距高点 -46.5%、MiniMax -87.3%、智谱 -88.2%，但后两者是从上市初期的极端价格回落，价格发现还没结束。回撤幅度本身不提供安全边际。</p>
+          </div>
+        </div>
+        <div class="insight">
+          <span>03</span>
+          <div>
+            <b>两组各 50% 不等于风险减半</b>
+            <p>巴菲特组合的两只同受消费景气影响，周期组合的两只同受宏观影响；真正提供不同驱动的是「质量消费」和「资源+保险」之间，而不是同一组内部。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="callout">
+      <b>这一页是怎么来的</b>
+      <p>
+        三组标的由我按「质量消费 / 未盈利成长 / 低估值周期」三种风格各挑两只列出来，只用于理解风格差异。
+        它不记录任何真实持仓，也没有回测净值。所有指标取自同一时点的公开行情快照，价格会变，结论只对这个截面成立。
+        这个栏目仍然不推荐个股——看组合结构和口径，比看「买哪个」有用得多。
+      </p>
+    </div>
+
+    <div class="disclaimer">
+      <b>免责声明</b>：以上内容基于公开数据和量化分析，仅供参考，不构成投资建议。市场有风险，投资需谨慎。
+      任何投资决策应结合个人风险承受能力、资金状况和投资目标独立判断，必要时咨询持牌专业机构。过往表现不预示未来收益。
+    </div>
+
+    <p class="back"><a href="/invest/">← 回到投资专栏</a></p>
+  </div>
+</BaseLayout>
+
+<style>
+  .pc { padding-bottom: 64px; }
+  .page-head p { max-width: 760px; }
+  .snapshot {
+    margin-top: 16px; padding: 12px 16px; max-width: 860px;
+    display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+  }
+  .snapshot b { font-size: 12.5px; color: var(--accent); }
+  .snapshot span { font-size: 12px; color: var(--text); font-variant-numeric: tabular-nums; }
+  .snapshot small { flex-basis: 100%; font-size: 11.5px; line-height: 1.7; color: var(--muted); }
+
+  .verdict {
+    margin-top: 22px; padding: 20px 24px; max-width: 980px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-left: 3px solid var(--accent); border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+  .verdict-label {
+    display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .09em;
+    color: var(--accent); text-transform: uppercase;
+  }
+  .verdict p { margin: 8px 0 0; font-size: 14px; line-height: 1.9; color: var(--text-soft); }
+  .verdict b { color: var(--text); }
+
+  .block { margin-top: 52px; }
+  .block-title { font-size: 20px; letter-spacing: .01em; }
+  .block-sub { margin-top: 6px; font-size: 13px; color: var(--muted); line-height: 1.7; }
+
+  .pf-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 20px; }
+  .pf-card {
+    display: flex; flex-direction: column; padding: 22px 22px 20px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+  }
+  .pf-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .pf-no { font-size: 11px; font-weight: 700; letter-spacing: .09em; color: var(--accent); }
+  .pf-style {
+    font-size: 11px; color: var(--text-soft); padding: 3px 9px;
+    border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border);
+  }
+  .pf-card h3 { margin-top: 10px; font-size: 19px; color: var(--text); }
+  .pf-weights { display: grid; gap: 7px; margin-top: 16px; }
+  .weight-row { display: grid; grid-template-columns: 84px 1fr 34px; align-items: center; gap: 9px; }
+  .weight-name { font-size: 12.5px; color: var(--text-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .weight-bar { height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+  .weight-bar i { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+  .weight-num { font-size: 11.5px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+  .pf-thesis { margin-top: 16px; font-size: 13px; line-height: 1.8; color: var(--text-soft); }
+
+  .pf-stats {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 1px;
+    margin: 18px 0 0; padding: 1px;
+    background: var(--border); border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+  }
+  .pf-stats div { padding: 10px 12px; background: var(--surface); }
+  .pf-stats dt { font-size: 11.5px; color: var(--muted); }
+  .pf-stats dd { margin: 4px 0 0; font-size: 15px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+  .pf-watch {
+    margin-top: auto; padding-top: 16px;
+  }
+  .pf-watch b { font-size: 12px; color: var(--accent); }
+  .pf-watch p { margin: 5px 0 0; font-size: 12px; line-height: 1.75; color: var(--muted); }
+
+  .table-wrap { margin-top: 20px; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+  table { width: 100%; border-collapse: collapse; min-width: 900px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 13px 14px; text-align: right; border-bottom: 1px solid var(--border); font-size: 13px; white-space: nowrap; }
+  th { font-size: 11.5px; font-weight: 700; color: var(--muted); background: var(--surface-2); letter-spacing: .02em; }
+  th:first-child, td:first-child { text-align: left; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: var(--surface-2); }
+  .cell-name b { display: block; font-size: 14px; color: var(--text); }
+  .cell-name small { display: block; margin-top: 2px; font-size: 11px; color: var(--muted); }
+  .up { color: #dc2626; }
+  .down { color: #16a34a; }
+  .flat { color: var(--muted); }
+  :global([data-theme='dark']) .up { color: #f87171; }
+  :global([data-theme='dark']) .down { color: #4ade80; }
+  .src { margin-top: 12px; font-size: 12px; line-height: 1.8; color: var(--muted); }
+
+  .chart-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 20px; }
+  .chart-card {
+    padding: 20px 20px 18px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow);
+  }
+  .chart-card h3 { font-size: 15px; color: var(--text); }
+  .chart-sub { margin-top: 5px; font-size: 12px; line-height: 1.7; color: var(--muted); min-height: 40px; }
+  .bar-row { display: grid; grid-template-columns: 88px 1fr 56px; align-items: center; gap: 8px; margin-top: 10px; }
+  .bar-label { font-size: 11.5px; color: var(--text-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-track { height: 7px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+  .bar-track i { display: block; height: 100%; border-radius: 999px; }
+  .bar-pos { background: var(--accent); }
+  .bar-neg { background: #16a34a; }
+  :global([data-theme='dark']) .bar-neg { background: #4ade80; }
+  .bar-value { font-size: 11.5px; color: var(--text); text-align: right; font-variant-numeric: tabular-nums; }
+
+  .insights { margin-top: 20px; display: grid; gap: 2px; }
+  .insight {
+    display: flex; gap: 18px; padding: 18px 20px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  }
+  .insight > span { font-size: 12px; font-weight: 700; color: var(--accent); padding-top: 2px; font-variant-numeric: tabular-nums; }
+  .insight b { font-size: 14.5px; color: var(--text); }
+  .insight p { margin: 6px 0 0; font-size: 13px; line-height: 1.85; color: var(--text-soft); }
+
+  .callout {
+    margin-top: 46px; padding: 18px 20px; border-radius: 12px;
+    border-left: 3px solid var(--border); background: var(--surface-2); max-width: 900px;
+  }
+  .callout > b { display: block; font-size: 13.5px; color: var(--text); margin-bottom: 6px; }
+  .callout p { font-size: 13px; line-height: 1.85; color: var(--text-soft); }
+  .disclaimer {
+    margin-top: 16px; padding: 14px 18px; max-width: 900px;
+    background: color-mix(in srgb, #f59e0b 8%, transparent);
+    border-left: 3px solid #f59e0b; border-radius: 8px;
+    font-size: 12px; line-height: 1.85; color: var(--text-soft);
+  }
+  .disclaimer b { color: var(--text); }
+  .back { margin-top: 30px; font-size: 13px; }
+  .back a { color: var(--accent); }
+
+  @media (max-width: 980px) {
+    .pf-grid, .chart-grid { grid-template-columns: 1fr; }
+    .chart-sub { min-height: 0; }
+  }
+  @media (max-width: 640px) {
+    .verdict { padding: 17px 18px; }
+    .pf-card { padding: 18px 18px 16px; }
+    .insight { gap: 12px; padding: 15px 16px; }
+  }
+</style>
