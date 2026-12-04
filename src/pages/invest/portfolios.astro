@@ -2,6 +2,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { portfolios, snapshot, average, experiment, entryPlan } from '../../data/portfolio-compare';
 import { backtest } from '../../data/backtest';
+import { liveBacktest } from '../../data/backtest-live';
 
 /** 对数轴：大模型组峰值 849 万，线性轴会把另外两组压成直线 */
 const BT_W = 900;
@@ -21,6 +22,7 @@ const btStats = [
   { key: 'llm' as const, name: '大模型组合', color: '#f59e0b', end: backtest.series.llm.at(-1)! },
   { key: 'cycle' as const, name: '周期组合', color: '#10b981', end: backtest.series.cycle.at(-1)! },
 ];
+const liveStats = btStats.map((s) => ({ ...s, end: liveBacktest.series[s.key].at(-1)! }));
 
 const allHoldings = portfolios.flatMap((p) => p.holdings.map((h) => ({ ...h, portfolio: p.name })));
 const plans = allHoldings.map((h) => ({ ...h, ...entryPlan(h) }));
@@ -168,7 +170,7 @@ const avgText = (p: (typeof portfolios)[number], key: 'pe' | 'pb' | 'dividend' |
       <h2 class="block-title">历史回测曲线 · 同一段行情</h2>
       <p class="block-sub">
         起点 {backtest.start}（两只新股上市后的首个共同交易日），终点 {backtest.end}。
-        每组各 100 万、两只各半，前复权收盘价计算，未计股息再投与费用。<b>这是回测，不是实盘，也不是未来预测。</b>
+        每组各 100 万、两只各半，按未复权收盘价买入持有，未计股息再投与费用。<b>这是回测，不是实盘，也不是未来预测。</b>
       </p>
       <div class="bt-legend">
         {btStats.map((s) => (
@@ -195,7 +197,45 @@ const avgText = (p: (typeof portfolios)[number], key: 'pe' | 'pb' | 'dividend' |
       <p class="src">
         纵轴为<b>对数刻度</b>：大模型组曾冲到约 849 万，线性轴会把另外两组压成一条直线。
         读法：线的斜率比绝对高度更重要；三组起点都是 100 万，虚线是本金线。
-        数据来源：腾讯行情 fqkline 前复权日线，2026-12-04 拉取。回测按等权买入持有、不做再平衡，与实际建仓规则（整手、股息再投）不同。
+        数据来源：腾讯行情 fqkline 未复权日线，2026-12-04 拉取。这条按理想化等权买入、不做再平衡，用于看风格差异；下一条才按实盘规则算。
+      </p>
+    </section>
+
+    <section class="block">
+      <h2 class="block-title">实盘规则模拟曲线 · 整手 + 分红再投</h2>
+      <p class="block-sub">
+        同一段行情，改用真实建仓规则：每只 50 万预算按当日价格向下取整到整手，余钱留现金；
+        分红按后复权口径自动再投。起点同样是 {liveBacktest.start}，终点 {liveBacktest.end}。<b>这是按规则模拟，不是实盘记录。</b>
+      </p>
+      <div class="bt-legend">
+        {liveStats.map((s) => (
+          <span><i style={`background:${s.color}`}></i>{s.name}<b>{money(s.end)}</b></span>
+        ))}
+      </div>
+      <div class="bt-wrap">
+        <svg viewBox={`0 0 ${BT_W} ${BT_H}`} role="img" aria-label="三组组合按实盘规则模拟的净值曲线，纵轴为对数刻度">
+          {btTicks.map((t) => (
+            <g>
+              <line x1={BT_PAD.l} x2={BT_W - BT_PAD.r} y1={btY(t)} y2={btY(t)} class="bt-grid" />
+              <text x={BT_PAD.l - 8} y={btY(t) + 4} text-anchor="end" class="bt-label">{t / 10_000}万</text>
+            </g>
+          ))}
+          {[0, 20, 40, 60, 79].map((i) => (
+            <text x={btX(i)} y={BT_H - 8} text-anchor={i === 0 ? 'start' : i === 79 ? 'end' : 'middle'} class="bt-label">{liveBacktest.dates[i].slice(2)}</text>
+          ))}
+          {liveStats.map((s) => (
+            <path d={btPath(liveBacktest.series[s.key])} fill="none" stroke={s.color} stroke-width="2" stroke-linejoin="round" />
+          ))}
+          <line x1={BT_PAD.l} x2={BT_W - BT_PAD.r} y1={btY(1_000_000)} y2={btY(1_000_000)} class="bt-base" />
+        </svg>
+      </div>
+      <p class="src">
+        与上一条的差别在两处：<b>①整手</b>——每只预算 50 万，但 2026-01-09 的价格买不到整 50 万，三组分别有 38,400 / 11,540 / 21,280 港元留在账上；
+        <b>②分红再投</b>——用后复权价的比例反映「股息买入同一只股票」的效果，这条曲线才是与 2029-12-04 开箱口径一致的历史模拟。
+        终点对比：巴菲特 {money(backtest.series.buffett.at(-1)!)} → <b>{money(liveBacktest.series.buffett.at(-1)!)}</b>，
+        周期 {money(backtest.series.cycle.at(-1)!)} → <b>{money(liveBacktest.series.cycle.at(-1)!)}</b>，
+        大模型 {money(backtest.series.llm.at(-1)!)} → <b>{money(liveBacktest.series.llm.at(-1)!)}</b>（两只当前不分红，差异主要来自整手零头）。
+        同样未计佣金与印花税。数据来源：腾讯 hkfqkline 后复权日线，2026-12-04 拉取。
       </p>
     </section>
 
