@@ -85,13 +85,21 @@ const articleSchema = {
 
     {headings.length > 0 && (
       <aside class="toc" aria-label="文章目录">
-        <div class="toc-title">本页目录</div>
-        <ul>
-          {headings.filter((h) => h.depth <= 3).map((h) => (
-            <li class={`level-${h.depth}`}><a href={`#${h.slug}`}>{h.text}</a></li>
-          ))}
-        </ul>
+        <details class="toc-details" open>
+          <summary class="toc-title">本页目录</summary>
+          <ul>
+            {headings.filter((h) => h.depth <= 3).map((h) => (
+              <li class={`level-${h.depth}`}><a href={`#${h.slug}`}>{h.text}</a></li>
+            ))}
+          </ul>
+        </details>
       </aside>
     )}
   </div>
 </BaseLayout>
+
+<script>
+  // 窄屏下目录默认收起：五六个条目会占掉整屏，把标题挤到折叠线以下
+  const tocDetails = document.querySelector<HTMLDetailsElement>('.toc-details');
+  if (tocDetails && window.matchMedia('(max-width: 900px)').matches) tocDetails.open = false;
+</script>

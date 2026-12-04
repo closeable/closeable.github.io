@@ -1,10 +1,48 @@
 ---
 const year = new Date().getFullYear();
+const sections = [
+  { href: '/blog/', label: '文章' },
+  { href: '/games/', label: '小游戏' },
+  { href: '/prompts/', label: '提示词' },
+  { href: '/tools/', label: '工具' },
+  { href: '/products/', label: '产品' },
+  { href: '/startup/', label: '创业' },
+  { href: '/invest/', label: '投资' },
+  { href: '/about/', label: '关于' },
+];
+// 归档 / 分类 / 标签 三个索引页在主导航里没有位置，之前全站没有任何入口，页脚补上
+const indexes = [
+  { href: '/archives/', label: '归档' },
+  { href: '/categories/', label: '分类' },
+  { href: '/tags/', label: '标签' },
+];
 ---
 
 <footer class="site-footer">
-  <div class="container footer-inner">
-    <span>© {year} 小天的AI作坊 · 保持好奇，持续记录。</span>
-    <span>Built with <a href="https://astro.build/" target="_blank" rel="noopener">Astro</a> · <a href="/rss.xml">RSS</a></span>
+  <div class="container">
+    <nav class="footer-nav" aria-label="页脚导航">
+      {sections.map((s) => <a href={s.href}>{s.label}</a>)}
+      <span class="footer-sep" aria-hidden="true"></span>
+      {indexes.map((s) => <a href={s.href}>{s.label}</a>)}
+    </nav>
+    <div class="footer-inner">
+      <span>© {year} 小天的AI作坊 · 保持好奇，持续记录。</span>
+      <span>Built with <a href="https://astro.build/" target="_blank" rel="noopener">Astro</a> · <a href="/rss.xml">RSS</a></span>
+    </div>
   </div>
 </footer>
+
+<style>
+  .footer-nav {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px;
+    padding-bottom: 18px; margin-bottom: 18px;
+    border-bottom: 1px solid var(--border);
+  }
+  .footer-nav a { font-size: 13px; color: var(--text-soft); transition: color .16s; }
+  .footer-nav a:hover { color: var(--accent); }
+  .footer-sep { width: 1px; height: 12px; background: var(--border); }
+  @media (max-width: 640px) {
+    .footer-sep { display: none; }
+    .footer-nav { gap: 8px 16px; }
+  }
+</style>

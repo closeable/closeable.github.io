@@ -1,18 +1,110 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { getAllPosts, groupBy, categoryUrl } from '../../utils/posts';
+import { getAllPosts, groupBy, categoryUrl, formatDate, accentFor } from '../../utils/posts';
 
 const posts = await getAllPosts();
 const categories = [...groupBy(posts, (p) => p.data.category).entries()]
-  .map(([name, items]) => ({ name, count: items.length }))
+  .map(([name, items]) => ({
+    name,
+    count: items.length,
+    // getAllPosts 已按时间倒序，取前三即最新三篇
+    latest: items.slice(0, 3),
+    color: accentFor(name),
+  }))
   .sort((a, b) => b.count - a.count);
 ---
 
-<BaseLayout title="分类 · 小天的AI作坊" description="按分类浏览全部文章。">
-  <div class="container">
-    <div class="page-head"><h1>分类</h1><p>共 {categories.length} 个分类。</p></div>
-    <div class="tag-cloud">
-      {categories.map((c) => <a href={categoryUrl(c.name)}>{c.name}<small>{c.count}</small></a>)}
+<BaseLayout title="分类 · 小天的AI作坊" description="按分类浏览全部文章，每个分类下先列出最新三篇。">
+  <div class="container cat-page">
+    <div class="page-head">
+      <h1>分类</h1>
+      <p>共 {categories.length} 个分类、{posts.length} 篇文章。每个分类下先列最新三篇，点进去看全部。</p>
+    </div>
+
+    <div class="cat-grid">
+      {categories.map((c) => (
+        <section class="cat-card">
+          <header class="cat-head">
+            <a class="cat-name" href={categoryUrl(c.name)}>
+              <span class="cat-dot" style={`background:${c.color}`} aria-hidden="true"></span>
+              {c.name}
+            </a>
+            <span class="cat-count">{c.count} 篇</span>
+          </header>
+
+          <ul class="cat-list">
+            {c.latest.map((p) => (
+              <li>
+                <a href={`/blog/${p.id}/`}>
+                  <span class="cat-title">{p.data.title}</span>
+                  <span class="cat-date">{formatDate(p.data.pubDate)}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+
+          <a class="cat-more" href={categoryUrl(c.name)}>全部 {c.count} 篇 →</a>
+        </section>
+      ))}
     </div>
   </div>
 </BaseLayout>
+
+<style>
+  .cat-page { padding-bottom: 72px; }
+
+  .cat-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 18px; margin-top: 8px;
+  }
+  .cat-card {
+    display: flex; flex-direction: column;
+    padding: 20px 22px 16px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+    transition: border-color .2s, transform .2s;
+  }
+  .cat-card:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); transform: translateY(-2px); }
+
+  .cat-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .cat-name {
+    display: inline-flex; align-items: center; gap: 9px;
+    font-size: 18px; font-weight: 700; letter-spacing: -.01em; color: var(--text);
+  }
+  .cat-name:hover { color: var(--accent); }
+  .cat-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .cat-count {
+    font-size: 12px; font-weight: 600; color: var(--muted);
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 999px; padding: 2px 10px; white-space: nowrap;
+  }
+
+  .cat-list { list-style: none; margin: 14px 0 0; padding: 0; }
+  .cat-list li + li { border-top: 1px solid var(--border); }
+  .cat-list a {
+    display: flex; align-items: baseline; gap: 12px;
+    padding: 10px 0; transition: color .16s;
+  }
+  .cat-list a:hover .cat-title { color: var(--accent); }
+  .cat-title {
+    flex: 1; min-width: 0; font-size: 14px; line-height: 1.6; color: var(--text-soft);
+    display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .cat-date {
+    flex-shrink: 0; font-size: 12px; color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cat-more {
+    margin-top: auto; padding-top: 12px;
+    border-top: 1px solid var(--border);
+    font-size: 13px; font-weight: 600; color: var(--accent);
+  }
+
+  @media (max-width: 720px) {
+    .cat-grid { grid-template-columns: 1fr; gap: 14px; }
+    .cat-card { padding: 18px 18px 14px; }
+    /* 窄屏日期挪到标题下方一行，避免标题被压成两行 */
+    .cat-list a { flex-direction: column; gap: 2px; }
+  }
+</style>
