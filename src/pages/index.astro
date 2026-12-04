@@ -21,6 +21,7 @@ const rooms = [
   { href: '/tools/', icon: '🧰', title: '开源工具', desc: '好用的 AI 项目合集' },
   { href: '/products/', icon: '🧩', title: '产品', desc: '上线了的小程序与网页实验' },
   { href: '/startup/', icon: '🚀', title: '创业专栏', desc: '一个人做产品的记录' },
+  { href: '/invest/', icon: '📈', title: '投资专栏', desc: '指数定投的纪律与账本' },
   { href: '/about/', icon: '🏠', title: '关于作坊', desc: '这里是谁、写什么' },
 ];
 ---
@@ -77,7 +78,7 @@ const rooms = [
 
   <section class="section rooms-section">
     <div class="container">
-      <div class="section-head"><div><h2>作坊里有什么</h2><p>七个角落，随便逛</p></div></div>
+      <div class="section-head"><div><h2>作坊里有什么</h2><p>{rooms.length} 个角落，随便逛</p></div></div>
       <div class="room-grid">
         {rooms.map((room) => (
           <a class="room" href={room.href}>

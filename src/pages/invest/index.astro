@@ -1,0 +1,283 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getAllPosts, formatDate } from '../../utils/posts';
+import { principles, handbooks, handbookChapters, topics } from '../../data/invest';
+
+const posts = await getAllPosts();
+const notes = posts.filter((p) => p.data.category === '投资');
+
+const statusClass = (s: string) => (s === '已发布' ? 'done' : s === '写作中' ? 'doing' : 'todo');
+---
+
+<BaseLayout
+  title="投资专栏 · 小天的AI作坊"
+  description="用工资里剩下的钱，按固定纪律买宽基指数基金：挑指数、挑基金、定配比、设卖出条件、一年一次再平衡。只写自己做过的账，不推荐个股，不承诺收益。"
+>
+  <div class="container invest">
+    <div class="page-head">
+      <h1>投资专栏</h1>
+      <p>
+        这里不预测大盘，也不推票。只有一个普通上班族怎么把工资里剩下来的钱，
+        按一条能坚持住的纪律放进指数基金——以及在这条纪律上踩过的每一个坑。
+      </p>
+      <p class="disclaimer">
+        下面所有内容都是个人学习记录，<b>不构成投资建议</b>。基金有风险，过去的净值曲线不代表以后。
+        真要动手，请先读你所买产品的基金合同和招募说明书。
+      </p>
+    </div>
+
+    <ul class="principles">
+      {principles.map((t) => <li>{t}</li>)}
+    </ul>
+
+    <div class="handbook-list">
+      {handbooks.map((h) => (
+        h.href ? (
+          <a class="handbook" href={h.href}>
+            <div class="handbook-body">
+              <span class="handbook-tag">手册 {h.no} · {h.chapters} 章</span>
+              <h2>{h.title}</h2>
+              <p>{h.desc}</p>
+            </div>
+            <span class="handbook-arrow" aria-hidden="true">→</span>
+          </a>
+        ) : (
+          <div class="handbook is-soon">
+            <div class="handbook-body">
+              <span class="handbook-tag">
+                手册 {h.no} · {h.chapters} 章
+                <span class={`badge badge-${statusClass(h.status)}`}>{h.status}</span>
+              </span>
+              <h2>{h.title}</h2>
+              <p>{h.desc}</p>
+            </div>
+            <span class="handbook-arrow" aria-hidden="true">·</span>
+          </div>
+        )
+      ))}
+    </div>
+
+    <section class="block">
+      <h2 class="block-title">手册 01 写了什么</h2>
+      <p class="block-sub">十章，从「先算三个数」到「一张表管住手」。点任意一节直接进正文。</p>
+      <ol class="chapter-grid">
+        {handbookChapters.map((c) => (
+          <li>
+            <a href={`/invest/handbook/#${c.id}`}>
+              <span class="ch-n">{c.n}</span>
+              <b>{c.title}</b>
+              <small>{c.gist}</small>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section class="block">
+      <h2 class="block-title">已发布的投资手记</h2>
+      <p class="block-sub">带真实数字的复盘放在这里，写了才发，不占坑。</p>
+      {notes.length > 0 ? (
+        <div class="note-list">
+          {notes.map((p) => (
+            <a class="note" href={`/blog/${p.id}/`}>
+              <span class="note-date">{formatDate(p.data.pubDate)}</span>
+              <span class="note-title">{p.data.title}</span>
+              <span class="note-arrow" aria-hidden="true">→</span>
+            </a>
+          ))}
+        </div>
+      ) : (
+        <p class="empty-note">第一篇还在写：把账户摊开、把跑输的两年照实写。写完会出现在这里。</p>
+      )}
+    </section>
+
+    <section class="block">
+      <h2 class="block-title">接下来想写的</h2>
+      <p class="block-sub">写到哪一步标到哪一步，不放空标题吊胃口。</p>
+      <ol class="topic-list">
+        {topics.map((t, i) => (
+          <li class="topic">
+            <span class="topic-idx">{String(i + 1).padStart(2, '0')}</span>
+            <div class="topic-body">
+              <div class="topic-head">
+                <b>{t.title}</b>
+                <span class={`badge badge-${statusClass(t.status)}`}>{t.status}</span>
+              </div>
+              <small>{t.desc}</small>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <div class="callout callout-warn">
+      <b>三条我不做的事情</b>
+      <p>
+        不推荐具体标的、不接任何开户或导流链接、不写「跟我买」。这个栏目的价值只在于流程和判断标准，
+        不在于替谁做决定。想讨论思路可以，问「买哪个」我不答。
+      </p>
+    </div>
+
+    <p class="outro">
+      对某一节有疑问，或者想让我把某个环节挖深一点，在<a href="/about/">关于页</a>加微信说一声。
+    </p>
+  </div>
+</BaseLayout>
+
+<style>
+  .invest { padding-bottom: 64px; }
+
+  .page-head p { max-width: 700px; }
+  .disclaimer {
+    margin-top: 14px; padding: 12px 16px;
+    max-width: 760px;
+    background: color-mix(in srgb, #f59e0b 8%, transparent);
+    border-left: 3px solid #f59e0b; border-radius: 8px;
+    font-size: 12.5px !important; line-height: 1.8;
+    color: var(--text-soft) !important;
+  }
+  .disclaimer b { color: var(--text); }
+
+  .principles {
+    list-style: none; margin: 26px 0 0; padding: 18px 22px;
+    max-width: 860px;
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: var(--radius); display: grid; gap: 9px;
+  }
+  .principles li {
+    position: relative; padding-left: 18px;
+    font-size: 13.5px; color: var(--text-soft); line-height: 1.7;
+  }
+  .principles li::before {
+    content: ''; position: absolute; left: 0; top: .62em;
+    width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
+  }
+
+  /* 手册入口卡 */
+  .handbook-list {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 14px; margin-top: 18px;
+  }
+  .handbook {
+    display: flex; align-items: center; gap: 18px;
+    padding: 22px 24px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); text-decoration: none;
+    box-shadow: var(--shadow);
+    transition: border-color .2s, transform .2s;
+  }
+  .handbook:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .handbook.is-soon { opacity: .78; box-shadow: none; }
+  .handbook.is-soon:hover { border-color: var(--border); transform: none; }
+  .handbook-body { min-width: 0; }
+  .handbook-tag {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 11px; font-weight: 700; letter-spacing: .07em;
+    color: var(--accent); text-transform: uppercase;
+  }
+  .handbook h2 { font-size: 17px; margin-top: 7px; color: var(--text); }
+  .handbook p {
+    margin-top: 7px; font-size: 13.5px; line-height: 1.75;
+    color: var(--text-soft); max-width: 640px;
+  }
+  .handbook-arrow {
+    margin-left: auto; flex-shrink: 0;
+    font-size: 20px; color: var(--accent);
+  }
+
+  .block { margin-top: 52px; }
+  .block-title { font-size: 20px; letter-spacing: .01em; }
+  .block-sub { margin-top: 6px; font-size: 13px; color: var(--muted); }
+
+  /* 章节预览 */
+  .chapter-grid {
+    list-style: none; margin: 20px 0 0; padding: 0;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(258px, 1fr));
+    gap: 10px;
+  }
+  .chapter-grid a {
+    display: grid; gap: 4px; height: 100%;
+    padding: 15px 17px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; text-decoration: none;
+    transition: border-color .18s, transform .18s, background .18s;
+  }
+  .chapter-grid a:hover {
+    border-color: var(--accent); transform: translateY(-1px);
+    background: var(--surface-2);
+  }
+  .ch-n {
+    font-size: 10.5px; font-weight: 700; letter-spacing: .08em;
+    color: var(--accent); font-variant-numeric: tabular-nums;
+  }
+  .chapter-grid b { font-size: 14.5px; color: var(--text); }
+  .chapter-grid small { font-size: 12.5px; line-height: 1.65; color: var(--muted); }
+
+  .badge { padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .badge-done { color: #10b981; background: color-mix(in srgb, #10b981 16%, transparent); }
+  .badge-doing { color: #f59e0b; background: color-mix(in srgb, #f59e0b 16%, transparent); }
+  .badge-todo { color: var(--muted); background: var(--surface-2); }
+
+  .topic-list { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 2px; }
+  .topic {
+    display: flex; gap: 16px; padding: 16px 18px;
+    border: 1px solid transparent; border-radius: 12px;
+    transition: background .2s, border-color .2s;
+  }
+  .topic:hover { background: var(--surface); border-color: var(--border); }
+  .topic-idx {
+    font-size: 12px; color: var(--muted); padding-top: 3px;
+    font-variant-numeric: tabular-nums;
+  }
+  .topic-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .topic-head b { font-size: 15px; line-height: 1.5; }
+  .topic-body small { display: block; margin-top: 5px; font-size: 12.5px; line-height: 1.7; color: var(--muted); }
+
+  .note-list { display: grid; gap: 2px; margin-top: 18px; }
+  .note {
+    display: grid; grid-template-columns: 92px 1fr auto; align-items: center; gap: 14px;
+    padding: 14px 18px; border-radius: 12px; text-decoration: none;
+    border: 1px solid transparent; transition: background .2s, border-color .2s;
+  }
+  .note:hover { background: var(--surface); border-color: var(--border); }
+  .note-date { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .note-title { font-size: 14.5px; color: var(--text); font-weight: 600; }
+  .note-arrow { color: var(--accent); }
+
+  .empty-note {
+    margin-top: 18px; padding: 26px;
+    border: 1px dashed var(--border); border-radius: var(--radius);
+    font-size: 13.5px; color: var(--muted); text-align: center;
+  }
+
+  .callout {
+    margin-top: 54px; padding: 18px 20px; border-radius: 12px;
+    border-left: 3px solid var(--border); background: var(--surface-2);
+    max-width: 860px;
+  }
+  .callout-warn { border-left-color: #f59e0b; background: color-mix(in srgb, #f59e0b 9%, transparent); }
+  .callout > b { display: block; font-size: 13.5px; color: var(--text); margin-bottom: 6px; }
+  .callout p { font-size: 13.5px; line-height: 1.85; color: var(--text-soft); }
+
+  .outro {
+    margin-top: 34px; padding-top: 22px;
+    border-top: 1px solid var(--border);
+    font-size: 13.5px; color: var(--muted); line-height: 1.8;
+  }
+  .outro a { color: var(--accent); }
+
+  @media (max-width: 860px) {
+    .handbook-list { grid-template-columns: 1fr; }
+    .chapter-grid { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 640px) {
+    .handbook { padding: 18px 20px; gap: 14px; }
+    .handbook-arrow { display: none; }
+    .topic { padding: 14px 10px; gap: 12px; }
+    .note { grid-template-columns: 1fr auto; }
+    .note-date { display: none; }
+    .topic-head b { display: block; }
+    .topic-head .badge { margin-top: 7px; }
+  }
+</style>

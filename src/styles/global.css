@@ -77,6 +77,10 @@ button, input { font: inherit; }
 }
 .nav-link:hover { color: var(--accent); background: var(--accent-soft); }
 .nav-link[aria-current='page'] { color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+/* 导航到 9 项后，901–1120px 之间会顶到搜索按钮，这里提前收窄内边距 */
+@media (max-width: 1120px) {
+  .nav-link { padding: 7px 9px; font-size: 13.5px; }
+}
 .icon-btn {
   width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px;
   background: var(--surface); border: 1px solid var(--border); color: var(--text-soft);
