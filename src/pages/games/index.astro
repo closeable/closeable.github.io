@@ -65,7 +65,7 @@ const sorted = [...games].sort((a, b) => b.date.localeCompare(a.date));
     box-shadow: 0 16px 44px rgba(31, 41, 79, 0.12);
   }
   .game-cover {
-    position: relative; height: 130px; display: grid; place-items: center;
+    position: relative; aspect-ratio: 660 / 302; display: grid; place-items: center;
     background:
       radial-gradient(120px 80px at 20% 30%, color-mix(in srgb, var(--accent) 22%, transparent), transparent),
       radial-gradient(140px 90px at 85% 75%, color-mix(in srgb, var(--accent-2) 25%, transparent), transparent),
@@ -80,7 +80,7 @@ const sorted = [...games].sort((a, b) => b.date.localeCompare(a.date));
   /* 六张截图明暗差得远（棋盘是米色、太空是深蓝），底部统一压一层渐变让它们融进卡片 */
   .game-cover::after {
     content: ''; position: absolute; inset: 0; pointer-events: none;
-    background: linear-gradient(180deg, transparent 52%, color-mix(in srgb, var(--surface) 62%, transparent));
+    background: linear-gradient(180deg, transparent 70%, color-mix(in srgb, var(--surface) 46%, transparent));
   }
   /* 暗色下米色封面会发亮，压一点亮度才不刺眼 */
   :global([data-theme='dark']) .game-cover-img { filter: brightness(.88) saturate(.95); }
