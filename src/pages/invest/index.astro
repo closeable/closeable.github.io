@@ -2,6 +2,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getAllPosts, formatDate } from '../../utils/posts';
 import { principles, handbooks, handbookChapters, topics } from '../../data/invest';
+import { maxins } from '../../data/buffett';
 
 const posts = await getAllPosts();
 const notes = posts.filter((p) => p.data.category === '投资');
@@ -39,6 +40,23 @@ const statusClass = (s: string) => (s === '已发布' ? 'done' : s === '写作�
         再用定投把买入价格拉回「合理」。他用选股拿到卓越，我用放弃选股换少犯错——同一句话，两种做法。
       </p>
     </figure>
+
+    <section class="maxim" id="maxim">
+      <div class="maxim-head">
+        <span class="maxim-label">巴菲特信条 · 每日一句</span>
+        <span class="maxim-date" id="maxim-date"></span>
+      </div>
+      <blockquote>
+        <p class="maxim-text" id="maxim-text"></p>
+        <p class="maxim-en" id="maxim-en"></p>
+      </blockquote>
+      <div class="maxim-foot">
+        <figcaption id="maxim-source"></figcaption>
+        <button class="maxim-next" id="maxim-next" type="button">换一句</button>
+      </div>
+      <p class="maxim-note" id="maxim-note"></p>
+      <p class="maxim-tip">每天自动换一条，共 {maxins.length} 条；出处逐条核过，中文为意译，流传版改写的地方会在下面注明。</p>
+    </section>
 
     <ul class="principles">
       {principles.map((t) => <li>{t}</li>)}
@@ -194,6 +212,44 @@ const statusClass = (s: string) => (s === '已发布' ? 'done' : s === '写作�
     font-size: 13px; line-height: 1.8; color: var(--text-soft);
   }
 
+  /* 每日信条 */
+  .maxim {
+    margin-top: 18px; padding: 20px 24px 18px; max-width: 860px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+  }
+  .maxim-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .maxim-label { font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--accent); }
+  .maxim-date { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .maxim blockquote { margin: 14px 0 0; }
+  .maxim-text {
+    margin: 0 !important; max-width: none !important;
+    font-size: 16px !important; line-height: 1.8; font-weight: 600;
+    color: var(--text); letter-spacing: .01em !important;
+  }
+  .maxim-en {
+    margin: 8px 0 0 !important; font-size: 12px !important; line-height: 1.65;
+    color: var(--muted) !important; font-style: italic;
+  }
+  .maxim-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
+  .maxim-foot figcaption { font-size: 12px; color: var(--accent); }
+  .maxim-next {
+    padding: 4px 12px; font-size: 11.5px; font-family: inherit; cursor: pointer;
+    color: var(--text-soft); background: var(--surface-2);
+    border: 1px solid var(--border); border-radius: 999px;
+    transition: border-color .18s, color .18s;
+  }
+  .maxim-next:hover { border-color: var(--accent); color: var(--accent); }
+  .maxim-note {
+    margin: 12px 0 0 !important; padding-top: 11px;
+    border-top: 1px solid var(--border);
+    font-size: 12px !important; line-height: 1.75; color: var(--muted) !important;
+  }
+  .maxim-tip {
+    margin: 10px 0 0 !important; font-size: 11px !important;
+    line-height: 1.7; color: var(--muted) !important; opacity: .8;
+  }
+
   .principles {
     list-style: none; margin: 18px 0 0; padding: 18px 22px;
     max-width: 860px;
@@ -345,6 +401,9 @@ const statusClass = (s: string) => (s === '已发布' ? 'done' : s === '写作�
   @media (max-width: 640px) {
     .epigraph { padding: 18px 18px 16px; }
     .epigraph blockquote p { font-size: 15.5px; }
+    .maxim { padding: 18px 18px 16px; }
+    .maxim-text { font-size: 15px !important; }
+    .maxim-en { font-size: 11.5px !important; }
     .handbook { padding: 18px 20px; gap: 14px; }
     .handbook-arrow, .compare-arrow { display: none; }
     .compare-entry { padding: 18px 20px; }
@@ -355,3 +414,39 @@ const statusClass = (s: string) => (s === '已发布' ? 'done' : s === '写作�
     .topic-head .badge { margin-top: 7px; }
   }
 </style>
+
+<script define:vars={{ maxins, dailyCount: maxins.length }}>
+  (function () {
+    var textEl = document.getElementById('maxim-text');
+    if (!textEl) return;
+    var enEl = document.getElementById('maxim-en');
+    var srcEl = document.getElementById('maxim-source');
+    var noteEl = document.getElementById('maxim-note');
+    var dateEl = document.getElementById('maxim-date');
+    var nextBtn = document.getElementById('maxim-next');
+
+    var now = new Date();
+    var dayNumber = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
+    var daily = ((dayNumber % dailyCount) + dailyCount) % dailyCount;
+    var offset = 0;
+
+    function show(i) {
+      var m = maxins[((i % dailyCount) + dailyCount) % dailyCount];
+      textEl.textContent = m.text;
+      enEl.textContent = m.en;
+      srcEl.textContent = m.source;
+      noteEl.textContent = m.note || '';
+      noteEl.style.display = m.note ? '' : 'none';
+    }
+
+    var d = now.getMonth() + 1 + '月' + now.getDate() + '日';
+    dateEl.textContent = d + ' · 今日';
+    show(daily);
+
+    nextBtn.addEventListener('click', function () {
+      offset += 1;
+      show(daily + offset);
+      dateEl.textContent = d + ' · 随手翻看';
+    });
+  })();
+</script>
