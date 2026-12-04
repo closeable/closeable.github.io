@@ -50,7 +50,7 @@ export const upcoming = [
     name: '成语小程序',
     status: '立项中' as const,
     desc: '题库、答题、错题本，先做最小可用版本；主要卡在类目——游戏类目对个人基本关死，正在按工具类的形态重新设计。',
-    href: '/startup/',
+    href: '/startup/#upcoming',
     label: '看立项记录',
   },
 ];
