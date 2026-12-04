@@ -14,6 +14,19 @@ const groupTotals = portfolios.map((p) => {
   };
 });
 const money = (n: number) => Math.round(n).toLocaleString('zh-CN');
+/** 前端行情面板：只按建仓股数算当前市值，股息再投在开箱时结算 */
+const liveGroups = portfolios.map((p) => {
+  const plans = p.holdings.map(entryPlan);
+  return {
+    name: p.name,
+    cash: plans.reduce((s, x) => s + x.cash, 0),
+    holdings: p.holdings.map((h, i) => ({
+      code: `hk${h.code.replace('.HK', '')}`,
+      shares: plans[i].shares,
+    })),
+  };
+});
+const liveCodes = [...new Set(liveGroups.flatMap((g) => g.holdings.map((h) => h.code)))];
 const newListing = new Set(['00100.HK', '02513.HK']);
 const pct = (n: number) => `${n > 0 ? '+' : ''}${n.toFixed(2)}%`;
 const cls = (n: number) => (n > 0 ? 'up' : n < 0 ? 'down' : 'flat');
@@ -105,6 +118,29 @@ const avgText = (p: (typeof portfolios)[number], key: 'pe' | 'pb' | 'dividend' |
         年股息 = 投入金额 × 快照股息率，只用于估算，实际派息以公司公告为准；MiniMax 与智谱当前不分红，没有再投。
         <b>这里不预测三年后的数字。</b>2029-12-04 那天用「持股数 × 当日收盘价 + 累计股息买到的股数 × 当日收盘价 + 账上现金」算资金量，再和 100 万比。
         推演未计佣金、印花税与汇率。
+      </p>
+    </section>
+
+    <section class="block live-block">
+      <h2 class="block-title">当前市值 · 刷新即更新</h2>
+      <p class="block-sub">按建仓股数 × 当前价 + 账上现金计算。行情来自腾讯公开接口，港股延时约 15 分钟；非交易时段显示最近一次收盘价。</p>
+      <div class="live-bar">
+        <span class="live-status" id="live-status">正在获取行情…</span>
+        <button class="live-btn" id="live-refresh" type="button">刷新行情</button>
+      </div>
+      <div class="live-grid">
+        {liveGroups.map((g) => (
+          <div class="live-card">
+            <b>{g.name}</b>
+            <strong class="live-total" data-live-total="—">—</strong>
+            <span class="live-detail" data-live-detail>持股市值 — · 现金 {money(g.cash)}</span>
+            <span class="live-change" data-live-change>—</span>
+          </div>
+        ))}
+      </div>
+      <p class="src">
+        <b>这里只算「当前股价 × 建仓股数 + 账上现金」。</b>期间收到的股息按规则自动买入同一只股票，但累计买到了多少股要等派息公告和再投成交价确定，
+        所以面板不估算这部分——三年后的完整资金量以 2029-12-04 开箱核算为准。接口失败时保留「—」，不会拿旧价格冒充实时值。
       </p>
     </section>
 
@@ -270,6 +306,105 @@ const avgText = (p: (typeof portfolios)[number], key: 'pe' | 'pb' | 'dividend' |
   </div>
 </BaseLayout>
 
+<script define:vars={{ groups: liveGroups, codes: liveCodes, capital: experiment.capital }}>
+  const statusEl = document.getElementById('live-status');
+  const refreshBtn = document.getElementById('live-refresh');
+
+  function readQuote(code) {
+    const raw = window['v_' + code];
+    if (typeof raw !== 'string') return null;
+    const parts = raw.split('~');
+    const price = Number(parts[3]);
+    if (!Number.isFinite(price) || price <= 0) return null;
+    return { price: price, time: parts[30] || '' };
+  }
+
+  function fmt(n) {
+    return Math.round(n).toLocaleString('zh-CN');
+  }
+
+  function render() {
+    let allOk = true;
+    let quoteTime = '';
+    const cards = document.querySelectorAll('.live-card');
+    groups.forEach(function (g, i) {
+      const card = cards[i];
+      if (!card) return;
+      let marketValue = 0;
+      let ok = true;
+      g.holdings.forEach(function (h) {
+        const q = readQuote(h.code);
+        if (!q) { ok = false; return; }
+        marketValue += q.price * h.shares;
+        if (!quoteTime) quoteTime = q.time;
+      });
+      const totalEl = card.querySelector('[data-live-total]');
+      const detailEl = card.querySelector('[data-live-detail]');
+      const changeEl = card.querySelector('[data-live-change]');
+      if (!ok) {
+        totalEl.textContent = '—';
+        detailEl.textContent = '行情获取失败';
+        changeEl.textContent = '';
+        changeEl.className = 'live-change';
+        allOk = false;
+        return;
+      }
+      const total = marketValue + g.cash;
+      const diff = total - capital;
+      const pct = (diff / capital) * 100;
+      totalEl.textContent = 'HK$ ' + fmt(total);
+      detailEl.textContent = '持股市值 ' + fmt(marketValue) + ' · 现金 ' + fmt(g.cash);
+      changeEl.textContent = (diff >= 0 ? '+' : '') + fmt(diff) + '（' + (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%）';
+      changeEl.className = 'live-change ' + (diff > 0 ? 'up' : diff < 0 ? 'down' : '');
+    });
+    if (allOk) {
+      statusEl.textContent = '行情时间 ' + (quoteTime || '—') + ' · 港股延时约 15 分钟';
+      statusEl.className = 'live-status is-live';
+    } else {
+      statusEl.textContent = '部分行情未取到，失败的组保留「—」';
+      statusEl.className = 'live-status is-error';
+    }
+  }
+
+  function injectScript() {
+    return new Promise(function (resolve, reject) {
+      const old = document.getElementById('qt-quotes');
+      if (old) old.remove();
+      codes.forEach(function (c) {
+        try { delete window['v_' + c]; } catch (e) { /* 某些环境不可删除，加载时会覆盖 */ }
+      });
+      const s = document.createElement('script');
+      s.id = 'qt-quotes';
+      s.charset = 'GBK';
+      s.src = 'https://qt.gtimg.cn/q=' + codes.join(',') + '&r=' + Date.now();
+      s.onload = function () { resolve(); };
+      s.onerror = function () { reject(new Error('network')); };
+      document.head.appendChild(s);
+      setTimeout(function () { reject(new Error('timeout')); }, 8000);
+    });
+  }
+
+  async function refresh() {
+    if (!refreshBtn) return;
+    refreshBtn.disabled = true;
+    statusEl.textContent = '正在获取行情…';
+    statusEl.className = 'live-status';
+    try {
+      await injectScript();
+      render();
+    } catch (e) {
+      statusEl.textContent = '行情接口不可用，刷新重试（不会显示旧价格）';
+      statusEl.className = 'live-status is-error';
+      document.querySelectorAll('.live-total').forEach(function (el) { el.textContent = '—'; });
+    } finally {
+      refreshBtn.disabled = false;
+    }
+  }
+
+  if (refreshBtn) refreshBtn.addEventListener('click', refresh);
+  refresh();
+</script>
+
 <style>
   .pc { padding-bottom: 64px; }
   .page-head p { max-width: 760px; }
@@ -298,6 +433,42 @@ const avgText = (p: (typeof portfolios)[number], key: 'pe' | 'pb' | 'dividend' |
   .block { margin-top: 52px; }
   .block-title { font-size: 20px; letter-spacing: .01em; }
   .block-sub { margin-top: 6px; font-size: 13px; color: var(--muted); line-height: 1.7; }
+
+  /* 实时市值 */
+  .live-block { margin-top: 34px; }
+  .live-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; }
+  .live-status {
+    font-size: 12px; color: var(--muted);
+    display: inline-flex; align-items: center; gap: 7px;
+  }
+  .live-status::before {
+    content: ''; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--muted); flex-shrink: 0;
+  }
+  .live-status.is-live::before { background: #10b981; box-shadow: 0 0 0 3px color-mix(in srgb, #10b981 18%, transparent); }
+  .live-status.is-error::before { background: #f59e0b; }
+  .live-btn {
+    padding: 6px 14px; font-size: 12px; font-family: inherit; cursor: pointer;
+    color: var(--accent); background: var(--surface);
+    border: 1px solid var(--border); border-radius: 8px;
+    transition: border-color .2s, background .2s;
+  }
+  .live-btn:hover { border-color: var(--accent); background: var(--surface-2); }
+  .live-btn:disabled { opacity: .55; cursor: default; }
+  .live-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+  .live-card {
+    display: flex; flex-direction: column; gap: 6px;
+    padding: 20px 22px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow);
+  }
+  .live-card > b { font-size: 13px; color: var(--text-soft); }
+  .live-total { font-size: 26px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .live-detail { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .live-change { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .live-change.up { color: #dc2626; }
+  .live-change.down { color: #16a34a; }
+  :global([data-theme='dark']) .live-change.up { color: #f87171; }
+  :global([data-theme='dark']) .live-change.down { color: #4ade80; }
 
   /* 三年实验 */
   .experiment { margin-top: 34px; }
@@ -420,7 +591,7 @@ const avgText = (p: (typeof portfolios)[number], key: 'pe' | 'pb' | 'dividend' |
   .back a { color: var(--accent); }
 
   @media (max-width: 980px) {
-    .pf-grid, .chart-grid, .exp-groups { grid-template-columns: 1fr; }
+    .pf-grid, .chart-grid, .exp-groups, .live-grid { grid-template-columns: 1fr; }
     .chart-sub { min-height: 0; }
   }
   @media (max-width: 640px) {
