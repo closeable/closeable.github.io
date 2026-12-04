@@ -26,6 +26,20 @@ const statusClass = (s: string) => (s === '已发布' ? 'done' : s === '写作�
       </p>
     </div>
 
+    <figure class="epigraph">
+      <blockquote>
+        <p>以合理的价格买下一家卓越的公司，远胜于以极好的价格买下一家平庸的公司。</p>
+        <p class="epigraph-en">
+          It's far better to buy a wonderful company at a fair price than a fair company at a wonderful price.
+        </p>
+      </blockquote>
+      <figcaption>巴菲特 · 1989 年股东信</figcaption>
+      <p class="epigraph-note">
+        这句话讲的是「质量胜过便宜」。我没有能力挑出哪家公司卓越，所以不挑个股，按公开规则买下一篮子公司，
+        再用定投把买入价格拉回「合理」。他用选股拿到卓越，我用放弃选股换少犯错——同一句话，两种做法。
+      </p>
+    </figure>
+
     <ul class="principles">
       {principles.map((t) => <li>{t}</li>)}
     </ul>
@@ -138,8 +152,38 @@ const statusClass = (s: string) => (s === '已发布' ? 'done' : s === '写作�
   }
   .disclaimer b { color: var(--text); }
 
+  /* 题记 */
+  .epigraph {
+    margin: 30px 0 0; padding: 22px 26px 20px;
+    max-width: 860px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+  }
+  .epigraph blockquote { margin: 0; }
+  .epigraph blockquote p {
+    margin: 0; max-width: none;
+    font-size: 17px; line-height: 1.75; font-weight: 600;
+    color: var(--text); letter-spacing: .01em;
+  }
+  .epigraph .epigraph-en {
+    margin-top: 9px !important;
+    font-size: 12.5px !important; line-height: 1.7;
+    font-weight: 400 !important; color: var(--muted) !important;
+    font-style: italic;
+  }
+  .epigraph figcaption {
+    margin-top: 12px; font-size: 12px; color: var(--accent);
+    letter-spacing: .03em;
+  }
+  .epigraph-note {
+    margin: 14px 0 0; padding-top: 13px;
+    border-top: 1px solid var(--border);
+    font-size: 13px; line-height: 1.8; color: var(--text-soft);
+  }
+
   .principles {
-    list-style: none; margin: 26px 0 0; padding: 18px 22px;
+    list-style: none; margin: 18px 0 0; padding: 18px 22px;
     max-width: 860px;
     background: var(--surface-2); border: 1px solid var(--border);
     border-radius: var(--radius); display: grid; gap: 9px;
@@ -272,6 +316,8 @@ const statusClass = (s: string) => (s === '已发布' ? 'done' : s === '写作�
   }
 
   @media (max-width: 640px) {
+    .epigraph { padding: 18px 18px 16px; }
+    .epigraph blockquote p { font-size: 15.5px; }
     .handbook { padding: 18px 20px; gap: 14px; }
     .handbook-arrow { display: none; }
     .topic { padding: 14px 10px; gap: 12px; }
