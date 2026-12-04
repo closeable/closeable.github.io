@@ -87,11 +87,14 @@ const avgText = (p: (typeof portfolios)[number], key: 'pe' | 'pb' | 'dividend' |
 
     <section class="block experiment">
       <h2 class="block-title">00 · 三年实验的记账规则</h2>
-      <p class="block-sub">这是一次假设推演，不是真实持仓。建仓价取 {experiment.start} 快照，所有金额均为港元。</p>
+      <p class="block-sub">
+        实盘从 <b>{experiment.startAt}</b> 起算——港股午休前的上午收盘价，六只统一取这个时点。所有金额均为港元。
+      </p>
       <div class="exp-rules">
         <div><dt>启动资金</dt><dd>每组合 100 万</dd></div>
         <div><dt>建仓方式</dt><dd>两只各 50 万，整手买入</dd></div>
         <div><dt>分红处理</dt><dd>自动买入同一只</dd></div>
+        <div><dt>起算时点</dt><dd>12-04 11:59</dd></div>
         <div><dt>开箱日期</dt><dd>{experiment.review}</dd></div>
       </div>
       <p class="exp-rule-text">{experiment.rule}</p>
@@ -139,13 +142,15 @@ const avgText = (p: (typeof portfolios)[number], key: 'pe' | 'pb' | 'dividend' |
         建仓按 50 万预算除以「快照价 × 每手股数」向下取整，所以每组都有几千到四万不等的零头留在账上。
         年股息 = 投入金额 × 快照股息率，只用于估算，实际派息以公司公告为准；MiniMax 与智谱当前不分红，没有再投。
         <b>这里不预测三年后的数字。</b>2029-12-04 那天用「持股数 × 当日收盘价 + 累计股息买到的股数 × 当日收盘价 + 账上现金」算资金量，再和 100 万比。
-        推演未计佣金、印花税与汇率。
+        建仓时点已锁定在 {experiment.startAt}，后面的行情变动都不会改写这组基准股数；未计佣金、印花税与汇率。
       </p>
     </section>
 
     <section class="block live-block">
       <h2 class="block-title">当前市值 · 刷新即更新</h2>
-      <p class="block-sub">按建仓股数 × 当前价 + 账上现金计算。行情来自腾讯公开接口，港股延时约 15 分钟；非交易时段显示最近一次收盘价。</p>
+      <p class="block-sub">
+        固定股数（{experiment.startAt} 建仓）× 当前价 + 账上现金。行情来自腾讯公开接口，港股延时约 15 分钟；非交易时段显示最近一次收盘价。
+      </p>
       <div class="live-bar">
         <span class="live-status" id="live-status">正在获取行情…</span>
         <button class="live-btn" id="live-refresh" type="button">刷新行情</button>
@@ -386,8 +391,9 @@ const avgText = (p: (typeof portfolios)[number], key: 'pe' | 'pb' | 'dividend' |
     <div class="callout">
       <b>这一页是怎么来的</b>
       <p>
-        三组标的由我按「质量消费 / 未盈利成长 / 低估值周期」三种风格各挑两只列出来，只用于理解风格差异。
-        它不记录任何真实持仓，也没有回测净值。所有指标取自同一时点的公开行情快照，价格会变，结论只对这个截面成立。
+        三组标的按「质量消费 / 未盈利成长 / 低估值周期」三种风格各挑两只。实盘以 {experiment.startAt} 的午间收盘价为统一起算价，
+        按整手折算成固定股数，之后只换价格、不动股数。页面里的两条曲线是同一段历史行情的回测，不是这段实盘的轨迹；
+        真实成交、股息到账日期与再投价格都以你的券商记录为准。
         这个栏目仍然不推荐个股——看组合结构和口径，比看「买哪个」有用得多。
       </p>
     </div>
@@ -583,7 +589,7 @@ const avgText = (p: (typeof portfolios)[number], key: 'pe' | 'pb' | 'dividend' |
   /* 三年实验 */
   .experiment { margin-top: 34px; }
   .exp-rules {
-    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px;
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1px;
     margin-top: 18px; padding: 1px; overflow: hidden;
     background: var(--border); border: 1px solid var(--border); border-radius: 12px;
   }
