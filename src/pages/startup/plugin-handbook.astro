@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import FollowUnlock from '../../components/FollowUnlock.astro';
 
 /**
  * 创业手册 02：Chrome 插件（AI 编程方向）
@@ -259,8 +260,10 @@ const toc = [
           </ul>
         </section>
 
+        <FollowUnlock scope="chrome-plugin" />
+
         <!-- 04 -->
-        <section id="cases" class="hb-sec">
+        <section id="cases" class="hb-sec is-locked" data-locked inert>
           <h2><span class="sec-n">04</span>六个真实起点</h2>
           <p class="sec-lead">资料里跟插件相关的六条，按「能学到什么」排，不按热度排。</p>
 
@@ -326,7 +329,7 @@ const toc = [
         </section>
 
         <!-- 05 -->
-        <section id="store" class="hb-sec">
+        <section id="store" class="hb-sec is-locked" data-locked inert>
           <h2><span class="sec-n">05</span>上架 Chrome 商店</h2>
           <p class="sec-lead">这一段全是流程，没有技巧，但卡在这里的人最多。</p>
 
@@ -380,7 +383,7 @@ const toc = [
         </section>
 
         <!-- 06 -->
-        <section id="price" class="hb-sec">
+        <section id="price" class="hb-sec is-locked" data-locked inert>
           <h2><span class="sec-n">06</span>收费：买断还是订阅</h2>
           <p class="sec-lead">先证明有人愿意付，再考虑怎么付得更久。</p>
 
@@ -421,7 +424,7 @@ const toc = [
         </section>
 
         <!-- 07 -->
-        <section id="grow" class="hb-sec">
+        <section id="grow" class="hb-sec is-locked" data-locked inert>
           <h2><span class="sec-n">07</span>没有商店流量怎么办</h2>
           <p class="sec-lead">你能控制的只有三件事：商店里的关键词、商店外的一篇文、以及前 20 个评价。</p>
 
@@ -455,7 +458,7 @@ const toc = [
         </section>
 
         <!-- 08 -->
-        <section id="data" class="hb-sec">
+        <section id="data" class="hb-sec is-locked" data-locked inert>
           <h2><span class="sec-n">08</span>数据与止损</h2>
           <p class="sec-lead">插件后台的数字很会骗人，只看三个就够了。</p>
 
@@ -494,7 +497,7 @@ const toc = [
         </section>
 
         <!-- 09 -->
-        <section id="risk" class="hb-sec">
+        <section id="risk" class="hb-sec is-locked" data-locked inert>
           <h2><span class="sec-n">09</span>权限、隐私与下架风险</h2>
           <p class="sec-lead">这一章决定你能做多久，而不是能做多大。</p>
 

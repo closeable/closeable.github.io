@@ -1,0 +1,141 @@
+---
+import { membership } from '../data/membership';
+
+interface Props {
+  /** 解锁卡插入位置的标识，用于区分不同页面的同一份 localStorage 状态 */
+  scope?: string;
+}
+const { scope = 'handbook' } = Astro.props;
+---
+
+<div class="unlock" data-unlock-scope={scope} data-storage-key={membership.storageKey}>
+  <div class="unlock-card">
+    <div class="unlock-main">
+      <span class="unlock-kicker">关注后继续</span>
+      <h3>{membership.title}</h3>
+      <p class="unlock-desc">{membership.desc}</p>
+      <button class="unlock-btn" type="button" data-unlock-btn>我已关注，解锁阅读</button>
+      <p class="unlock-hint">会在本机记住，下次打开不用再点。</p>
+    </div>
+    <div class="unlock-side">
+      {membership.qr ? (
+        <figure class="unlock-qr">
+          <img src={membership.qr} alt={`${membership.account}公众号二维码`} loading="lazy" />
+          <figcaption>微信扫码关注</figcaption>
+        </figure>
+      ) : (
+        <div class="unlock-placeholder">
+          <span aria-hidden="true">QR</span>
+          <b>微信搜索</b>
+          <strong>{membership.account}</strong>
+          <small>二维码图待补</small>
+        </div>
+      )}
+    </div>
+  </div>
+  <p class="unlock-note">{membership.note}</p>
+</div>
+
+<style>
+  .unlock { margin: 26px 0 8px; }
+  .unlock-card {
+    display: grid; grid-template-columns: minmax(0, 1fr) 180px; gap: 24px; align-items: center;
+    padding: 24px 26px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+  }
+  .unlock-kicker { font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--accent); }
+  .unlock-main h3 { margin-top: 8px; font-size: 18px; color: var(--text); line-height: 1.5; }
+  .unlock-desc { margin-top: 8px; font-size: 13px; line-height: 1.8; color: var(--text-soft); }
+  .unlock-btn {
+    margin-top: 16px; padding: 9px 20px; font-size: 13px; font-family: inherit;
+    color: #fff; background: var(--accent); border: 1px solid var(--accent);
+    border-radius: 10px; cursor: pointer; transition: filter .18s, transform .18s;
+  }
+  .unlock-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  .unlock-hint { margin-top: 8px; font-size: 11.5px; color: var(--muted); }
+  .unlock-side { display: flex; justify-content: center; }
+  .unlock-qr { margin: 0; padding: 10px; text-align: center; background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px; }
+  .unlock-qr img { display: block; width: 150px; height: auto; border-radius: 8px; }
+  .unlock-qr figcaption { margin-top: 8px; font-size: 11.5px; color: var(--muted); }
+  .unlock-placeholder {
+    width: 160px; padding: 16px 10px; text-align: center;
+    background: var(--surface-2); border: 1px dashed var(--border); border-radius: 14px;
+  }
+  .unlock-placeholder > span {
+    display: grid; place-items: center; width: 60px; height: 60px; margin: 0 auto 10px;
+    border: 1px solid var(--border); border-radius: 10px;
+    font-size: 14px; font-weight: 700; color: var(--muted);
+  }
+  .unlock-placeholder b { display: block; font-size: 11px; color: var(--muted); font-weight: 500; }
+  .unlock-placeholder strong { display: block; margin-top: 3px; font-size: 13px; color: var(--text); line-height: 1.5; }
+  .unlock-placeholder small { display: block; margin-top: 6px; font-size: 10.5px; color: var(--muted); }
+  .unlock-note { margin: 10px 0 0; font-size: 11.5px; line-height: 1.7; color: var(--muted); opacity: .85; }
+
+  /* 锁定章节：服务端先把内容压住，JS 解锁后移除 is-locked 即恢复原样 */
+  :global(.hb-sec.is-locked) {
+    position: relative;
+    max-height: 360px;
+    overflow: hidden;
+    padding: 24px 26px !important;
+    border: 1px dashed var(--border);
+    border-radius: 14px;
+    background: var(--surface);
+    pointer-events: none;
+    user-select: none;
+  }
+  :global(.hb-sec.is-locked > *) { filter: blur(6px); opacity: .28; }
+  :global(.hb-sec.is-locked > h2) { filter: none; opacity: 1; }
+  :global(.hb-sec.is-locked::after) {
+    content: '未解锁 · 关注公众号后继续';
+    position: absolute; left: 0; right: 0; bottom: 0;
+    height: 128px;
+    display: flex; align-items: flex-end; justify-content: center;
+    padding-bottom: 18px;
+    background: linear-gradient(to top, var(--surface) 42%, transparent);
+    color: var(--accent); font-size: 12.5px; font-weight: 700; letter-spacing: .04em;
+  }
+
+  @media (max-width: 760px) {
+    .unlock-card { grid-template-columns: 1fr; gap: 18px; padding: 20px 18px; }
+    .unlock-side { justify-content: flex-start; }
+    :global(.hb-sec.is-locked) { max-height: 300px; padding: 20px 18px !important; }
+  }
+</style>
+
+<script>
+  function applyUnlock() {
+    const boxes = document.querySelectorAll<HTMLElement>('.unlock');
+    if (!boxes.length) return;
+    const key = boxes[0]?.dataset.storageKey || 'xt-follow-unlocked';
+    let unlocked = false;
+    try { unlocked = localStorage.getItem(key) === '1'; } catch (e) { /* 隐私模式下不可用，退回未解锁 */ }
+
+    boxes.forEach((box) => {
+      const main = box.closest('.hb-main') || box.parentElement;
+      const sections = main?.querySelectorAll<HTMLElement>('.hb-sec[data-locked]');
+      sections?.forEach((sec) => {
+        sec.classList.toggle('is-locked', !unlocked);
+        sec.setAttribute('aria-hidden', unlocked ? 'false' : 'true');
+        sec.toggleAttribute('inert', !unlocked);
+      });
+      const card = box.querySelector<HTMLElement>('.unlock-card');
+      if (card) card.style.display = unlocked ? 'none' : '';
+      const note = box.querySelector<HTMLElement>('.unlock-note');
+      if (note) note.style.display = unlocked ? 'none' : '';
+    });
+
+    boxes.forEach((box) => {
+      const btn = box.querySelector<HTMLButtonElement>('[data-unlock-btn]');
+      if (!btn || btn.dataset.bound) return;
+      btn.dataset.bound = '1';
+      btn.addEventListener('click', () => {
+        try { localStorage.setItem(key, '1'); } catch (e) { /* 存不了就只在本次会话生效 */ }
+        applyUnlock();
+      });
+    });
+  }
+
+  applyUnlock();
+  document.addEventListener('astro:page-load', applyUnlock);
+</script>

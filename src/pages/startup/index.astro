@@ -58,6 +58,7 @@ const statusClass = (s: string) => (s === '已发布' ? 'done' : s === '写作�
         <span class="handbook-arrow" aria-hidden="true">→</span>
       </a>
     </div>
+    <p class="handbook-note">三本手册前 4 章直接读，后 6 章关注公众号「小天的AI作坊」后在本站解锁。</p>
 
     <section class="block" id="shipped">
       <div class="block-head">
@@ -324,6 +325,10 @@ const statusClass = (s: string) => (s === '已发布' ? 'done' : s === '写作�
   .handbook-arrow {
     margin-left: auto; flex-shrink: 0;
     font-size: 20px; color: var(--accent);
+  }
+  .handbook-note {
+    margin-top: 12px; font-size: 12.5px; line-height: 1.7;
+    color: var(--muted);
   }
 
   .block { margin-top: 52px; }  .block-title { font-size: 20px; letter-spacing: .01em; }

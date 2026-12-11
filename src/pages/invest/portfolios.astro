@@ -4,19 +4,16 @@ import { portfolios, snapshot, average, experiment, entryPlan } from '../../data
 import { backtest } from '../../data/backtest';
 import { liveBacktest } from '../../data/backtest-live';
 
-/** 对数轴：大模型组峰值 849 万，线性轴会把另外两组压成直线 */
+/** 线性轴：从 12/04 的 100 万起算，当前最高约 124 万 */
 const BT_W = 900;
 const BT_H = 340;
 const BT_PAD = { l: 58, r: 16, t: 18, b: 30 };
-const btMin = 500_000;
-const btMax = 10_000_000;
+const btMin = 950_000;
+const btMax = 1_250_000;
 const btX = (i: number) => BT_PAD.l + (i / (backtest.dates.length - 1)) * (BT_W - BT_PAD.l - BT_PAD.r);
-const btY = (v: number) => {
-  const t = (Math.log(Math.max(v, btMin)) - Math.log(btMin)) / (Math.log(btMax) - Math.log(btMin));
-  return BT_PAD.t + (1 - t) * (BT_H - BT_PAD.t - BT_PAD.b);
-};
+const btY = (v: number) => BT_PAD.t + (1 - (v - btMin) / (btMax - btMin)) * (BT_H - BT_PAD.t - BT_PAD.b);
 const btPath = (values: number[]) => values.map((v, i) => `${i === 0 ? 'M' : 'L'}${btX(i).toFixed(1)},${btY(v).toFixed(1)}`).join(' ');
-const btTicks = [500_000, 1_000_000, 2_000_000, 5_000_000, 10_000_000];
+const btTicks = [1_000_000, 1_050_000, 1_100_000, 1_150_000, 1_200_000];
 const btStats = [
   { key: 'buffett' as const, name: '巴菲特组合', color: '#6366f1', end: backtest.series.buffett.at(-1)! },
   { key: 'llm' as const, name: '大模型组合', color: '#f59e0b', end: backtest.series.llm.at(-1)! },
@@ -26,6 +23,12 @@ const liveStats = btStats.map((s) => ({ ...s, end: liveBacktest.series[s.key].at
 
 const allHoldings = portfolios.flatMap((p) => p.holdings.map((h) => ({ ...h, portfolio: p.name })));
 const plans = allHoldings.map((h) => ({ ...h, ...entryPlan(h) }));
+/** 明细表统一按 12/04 建仓价 → 12/11 最新价计算 */
+const holdingRows = plans.map((h) => ({
+  ...h,
+  change: ((h.latest - h.price) / h.price) * 100,
+  latestValue: h.shares * h.latest,
+}));
 const groupTotals = portfolios.map((p) => {
   const ps = p.holdings.map(entryPlan);
   return {
@@ -66,11 +69,11 @@ const avgText = (p: (typeof portfolios)[number], key: 'pe' | 'pb' | 'dividend' |
     <div class="page-head">
       <h1>三组组合，横着摆一遍</h1>
       <p>
-        每组两只各 50%：巴菲特、大模型、周期。先看懂三组买的是什么，再看当前市值、历史曲线和三年规则。
+        每组两只各 50%，从 2026-12-04 午间起算。先看懂三组买的是什么，再看当前市值、12/04 以来的曲线和三年规则。
       </p>
       <div class="snapshot">
         <b>数据快照</b>
-        <span>{snapshot.date} · {snapshot.market} · 来源 {snapshot.source}</span>
+        <span>{snapshot.date} 建仓 · {snapshot.liveAt} 行情 · 来源 {snapshot.source}</span>
         <small>{snapshot.note}</small>
       </div>
     </div>
@@ -154,8 +157,8 @@ const avgText = (p: (typeof portfolios)[number], key: 'pe' | 'pb' | 'dividend' |
     <section class="block" id="curve">
       <h2 class="block-title">03 · 曲线对照</h2>
       <p class="block-sub">
-        同一段历史行情（{backtest.start} — {backtest.end}），两种算法。纵轴为对数刻度，虚线是 100 万本金线。
-        <b>两条都是回测，不是这段实盘的轨迹。</b>
+        同一段行情（{backtest.start} — {backtest.end}），两种算法。纵轴为线性刻度，虚线是 100 万本金线。
+        <b>起点是 12/04 午间建仓，不是历史回测。</b>
       </p>
       <div class="bt-tabs">
         <input type="radio" name="bt-mode" id="bt-real" checked />
@@ -170,15 +173,15 @@ const avgText = (p: (typeof portfolios)[number], key: 'pe' | 'pb' | 'dividend' |
             ))}
           </div>
           <div class="bt-wrap">
-            <svg viewBox={`0 0 ${BT_W} ${BT_H}`} role="img" aria-label="按实盘规则模拟的三组净值曲线，对数刻度">
+            <svg viewBox={`0 0 ${BT_W} ${BT_H}`} role="img" aria-label="按实盘规则模拟的三组净值曲线，线性刻度">
               {btTicks.map((t) => (
                 <g>
                   <line x1={BT_PAD.l} x2={BT_W - BT_PAD.r} y1={btY(t)} y2={btY(t)} class="bt-grid" />
                   <text x={BT_PAD.l - 8} y={btY(t) + 4} text-anchor="end" class="bt-label">{t / 10_000}万</text>
                 </g>
               ))}
-              {[0, 20, 40, 60, 79].map((i) => (
-                <text x={btX(i)} y={BT_H - 8} text-anchor={i === 0 ? 'start' : i === 79 ? 'end' : 'middle'} class="bt-label">{liveBacktest.dates[i].slice(2)}</text>
+              {[0, 1, 2, 3, 4, 5].map((i) => (
+                <text x={btX(i)} y={BT_H - 8} text-anchor={i === 0 ? 'start' : i === 5 ? 'end' : 'middle'} class="bt-label">{liveBacktest.dates[i].slice(5)}</text>
               ))}
               {liveStats.map((s) => (
                 <path d={btPath(liveBacktest.series[s.key])} fill="none" stroke={s.color} stroke-width="2" stroke-linejoin="round" />
@@ -187,11 +190,11 @@ const avgText = (p: (typeof portfolios)[number], key: 'pe' | 'pb' | 'dividend' |
             </svg>
           </div>
           <p class="src">
-            与「理想等权」的差别在两处：整手建仓留下 38,400 / 11,540 / 21,280 港元现金零头；分红按后复权口径自动再投。
-            终点：巴菲特 {money(backtest.series.buffett.at(-1)!)} → <b>{money(liveBacktest.series.buffett.at(-1)!)}</b>，
-            周期 {money(backtest.series.cycle.at(-1)!)} → <b>{money(liveBacktest.series.cycle.at(-1)!)}</b>，
-            大模型 {money(backtest.series.llm.at(-1)!)} → <b>{money(liveBacktest.series.llm.at(-1)!)}</b>。
-            这条与 2029 开箱口径一致，未计佣金印花税。数据源：腾讯 hkfqkline 后复权日线。
+            与「理想等权」的差别只有一处：整手建仓留下 {groupTotals.map((g) => money(g.cash)).join(' / ')} 港元现金零头。
+            12/11 午间：巴菲特 <b>{money(liveBacktest.series.buffett.at(-1)!)}</b>、
+            大模型 <b>{money(liveBacktest.series.llm.at(-1)!)}</b>、
+            周期 <b>{money(liveBacktest.series.cycle.at(-1)!)}</b>。
+            这一周还没有派息到账，暂未计股息再投；与 2029 开箱口径一致，未计佣金印花税。数据源：腾讯行情未复权日线 + 12/11 延时行情。
           </p>
         </div>
 
@@ -202,15 +205,15 @@ const avgText = (p: (typeof portfolios)[number], key: 'pe' | 'pb' | 'dividend' |
             ))}
           </div>
           <div class="bt-wrap">
-            <svg viewBox={`0 0 ${BT_W} ${BT_H}`} role="img" aria-label="理想等权买入持有的三组净值曲线，对数刻度">
+            <svg viewBox={`0 0 ${BT_W} ${BT_H}`} role="img" aria-label="理想等权买入持有的三组净值曲线，线性刻度">
               {btTicks.map((t) => (
                 <g>
                   <line x1={BT_PAD.l} x2={BT_W - BT_PAD.r} y1={btY(t)} y2={btY(t)} class="bt-grid" />
                   <text x={BT_PAD.l - 8} y={btY(t) + 4} text-anchor="end" class="bt-label">{t / 10_000}万</text>
                 </g>
               ))}
-              {[0, 20, 40, 60, 79].map((i) => (
-                <text x={btX(i)} y={BT_H - 8} text-anchor={i === 0 ? 'start' : i === 79 ? 'end' : 'middle'} class="bt-label">{backtest.dates[i].slice(2)}</text>
+              {[0, 1, 2, 3, 4, 5].map((i) => (
+                <text x={btX(i)} y={BT_H - 8} text-anchor={i === 0 ? 'start' : i === 5 ? 'end' : 'middle'} class="bt-label">{backtest.dates[i].slice(5)}</text>
               ))}
               {btStats.map((s) => (
                 <path d={btPath(backtest.series[s.key])} fill="none" stroke={s.color} stroke-width="2" stroke-linejoin="round" />
@@ -219,8 +222,8 @@ const avgText = (p: (typeof portfolios)[number], key: 'pe' | 'pb' | 'dividend' |
             </svg>
           </div>
           <p class="src">
-            每组各 100 万、两只各半，按未复权收盘价买入持有，未计股息再投与费用，只看风格差异。
-            大模型组曾冲到约 849 万，所以纵轴必须用对数刻度——线的斜率比绝对高度更值得看。数据源：腾讯 fqkline 未复权日线。
+            每组各 100 万、两只各半，按 12/04 建仓价买入持有，未计股息再投与费用，只看风格差异。
+            起点同为 100 万，这里比的是 12/04 以来的斜率；整手零头与分红再投的影响见「实盘规则」一栏。数据源：腾讯行情未复权日线。
           </p>
         </div>
       </div>
@@ -286,64 +289,64 @@ const avgText = (p: (typeof portfolios)[number], key: 'pe' | 'pb' | 'dividend' |
 
     <section class="block" id="table">
       <h2 class="block-title">05 · 数据明细</h2>
-      <p class="block-sub">全部为港股，同一时点、同一数据源。红涨绿跌，按A股习惯。</p>
+      <p class="block-sub">全部从 12/04 午间建仓起算：建仓价、股数、投入、现金零头与 12/11 最新价。红涨绿跌，按 A 股习惯。</p>
       <div class="table-wrap">
         <table>
           <thead><tr>
-            <th>标的</th><th>权重</th><th>PE</th><th>PB</th><th>股息率 TTM</th>
-            <th>年初至今</th><th>距 52 周高点</th><th>换手率</th><th>市值（亿港元）</th>
+            <th>标的</th><th>组合</th><th>12.04 建仓价</th><th>12.11 最新价</th>
+            <th>自 12.04</th><th>买入股数</th><th>投入金额</th><th>现金零头</th><th>年股息</th>
           </tr></thead>
           <tbody>
-            {allHoldings.map((h) => (
+            {holdingRows.map((h) => (
               <tr>
                 <td class="cell-name"><b>{h.name}</b><small>{h.code}{newListing.has(h.code) ? ' *' : ''}</small></td>
-                <td>{h.weight}%</td>
-                <td>{h.pe === null ? <span class="flat">亏损</span> : h.pe.toFixed(2)}</td>
-                <td>{h.pb.toFixed(2)}</td>
-                <td>{h.dividend.toFixed(2)}%</td>
-                <td class={cls(h.ytd)}>{pct(h.ytd)}</td>
-                <td class={cls(h.fromHigh)}>{pct(h.fromHigh)}</td>
-                <td>{h.turnover.toFixed(2)}%</td>
-                <td>{h.cap.toFixed(0)}</td>
+                <td>{h.portfolio}</td>
+                <td>{h.price.toFixed(h.price < 100 ? 2 : 1)}</td>
+                <td>{h.latest.toFixed(h.latest < 100 ? 2 : 1)}</td>
+                <td class={cls(h.change)}>{pct(h.change)}</td>
+                <td>{h.shares.toLocaleString('zh-CN')}</td>
+                <td>{money(h.cost)}</td>
+                <td>{money(h.cash)}</td>
+                <td>{h.annualDividend > 0 ? money(h.annualDividend) : '—'}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
       <details class="fold">
-        <summary>展开三个维度的横条图</summary>
+        <summary>展开三组对照横条图</summary>
         <div class="fold-body">
           <div class="chart-grid">
             <div class="chart-card">
-              <h3>股息率 TTM</h3>
-              <p class="chart-sub">周期组 5%~7%，另两组几乎不给现金回报。</p>
-              {[...allHoldings].sort((a, b) => b.dividend - a.dividend).map((h) => (
+              <h3>自 12.04 涨跌</h3>
+              <p class="chart-sub">同一段行情，大模型组跑在前面，另外两组基本原地。</p>
+              {[...holdingRows].sort((a, b) => b.change - a.change).map((h) => (
                 <div class="bar-row">
                   <span class="bar-label">{h.name}</span>
-                  <span class="bar-track"><i class="bar-pos" style={`width:${(h.dividend / 7) * 100}%`}></i></span>
-                  <span class="bar-value">{h.dividend.toFixed(2)}%</span>
+                  <span class="bar-track"><i class={h.change >= 0 ? 'bar-up' : 'bar-down'} style={`width:${Math.min(Math.abs(h.change) / 30 * 100, 100)}%`}></i></span>
+                  <span class={`bar-value ${cls(h.change)}`}>{pct(h.change)}</span>
                 </div>
               ))}
             </div>
             <div class="chart-card">
-              <h3>距 52 周高点的回撤</h3>
-              <p class="chart-sub">同样在「低位」，从山顶跌下来和一直没涨上去是两回事。</p>
-              {[...allHoldings].sort((a, b) => a.fromHigh - b.fromHigh).map((h) => (
+              <h3>12.11 持股市值</h3>
+              <p class="chart-sub">股数锁死，市值只随价格变；现金零头另算。</p>
+              {[...holdingRows].sort((a, b) => b.latestValue - a.latestValue).map((h) => (
                 <div class="bar-row">
                   <span class="bar-label">{h.name}</span>
-                  <span class="bar-track"><i class="bar-neg" style={`width:${(Math.abs(h.fromHigh) / 90) * 100}%`}></i></span>
-                  <span class="bar-value down">{pct(h.fromHigh)}</span>
+                  <span class="bar-track"><i class="bar-pos" style={`width:${(h.latestValue / 600000) * 100}%`}></i></span>
+                  <span class="bar-value">{money(h.latestValue)}</span>
                 </div>
               ))}
             </div>
             <div class="chart-card">
-              <h3>换手率</h3>
-              <p class="chart-sub">大模型组合的筹码每天都在换手，这是交易，不是持有。</p>
-              {[...allHoldings].sort((a, b) => b.turnover - a.turnover).map((h) => (
+              <h3>一年股息估算</h3>
+              <p class="chart-sub">按 12/04 建仓金额 × 当时股息率；大模型组目前不分红。</p>
+              {[...holdingRows].sort((a, b) => b.annualDividend - a.annualDividend).map((h) => (
                 <div class="bar-row">
                   <span class="bar-label">{h.name}</span>
-                  <span class="bar-track"><i class="bar-pos" style={`width:${(h.turnover / 20) * 100}%`}></i></span>
-                  <span class="bar-value">{h.turnover.toFixed(2)}%</span>
+                  <span class="bar-track"><i class="bar-pos" style={`width:${(h.annualDividend / 60000) * 100}%`}></i></span>
+                  <span class="bar-value">{h.annualDividend > 0 ? money(h.annualDividend) : '—'}</span>
                 </div>
               ))}
             </div>
@@ -351,8 +354,9 @@ const avgText = (p: (typeof portfolios)[number], key: 'pe' | 'pb' | 'dividend' |
         </div>
       </details>
       <p class="src">
-        * MiniMax 与智谱为 2026 年新上市，年初至今涨幅自上市日起算，口径不同，不参与横向比较。PE 为负代表亏损，不做平均。
-        数据：westock-data，{snapshot.date} 港股盘中延时快照。
+        * MiniMax 与智谱为 2026 年新上市。「自 12.04」= {snapshot.liveAt} 延时价相对 12/04 11:59 建仓价的变化；
+        年股息 = 投入金额 × 12/04 快照股息率，只用于估算，实际派息以公司公告为准。
+        建仓股数已锁定，之后的行情变动不会改写。数据：westock-data / 腾讯行情。
       </p>
     </section>
 
@@ -726,7 +730,11 @@ const avgText = (p: (typeof portfolios)[number], key: 'pe' | 'pb' | 'dividend' |
   .bar-track i { display: block; height: 100%; border-radius: 999px; }
   .bar-pos { background: var(--accent); }
   .bar-neg { background: #16a34a; }
+  .bar-up { background: #dc2626; }
+  .bar-down { background: #16a34a; }
   :global([data-theme='dark']) .bar-neg { background: #4ade80; }
+  :global([data-theme='dark']) .bar-up { background: #f87171; }
+  :global([data-theme='dark']) .bar-down { background: #4ade80; }
   .bar-value { font-size: 11.5px; color: var(--text); text-align: right; font-variant-numeric: tabular-nums; }
 
   .insights { margin-top: 20px; display: grid; gap: 2px; }

@@ -1,8 +1,8 @@
 /**
  * 三组等权组合的对照数据。
  *
- * 口径：全部为港股，2026-12-04 盘中延时快照（westock-data）。
- * 价格会变，所以这一页的定位是「某一时点的横截面画像」，不是实时行情，更不是推荐。
+ * 口径：全部为港股。price 是 2026-12-04 11:59 建仓价，latest 是 2026-12-11 13:02 延时行情。
+ * 价格会变，所以这一页从 12/04 开始记账，不是实时行情，更不是推荐。
  * PE 为负代表公司亏损，不做平均、不参与比较；ipo 当年的 YTD 不能和完整年度直接比。
  */
 
@@ -18,7 +18,7 @@ export interface Holding {
   pb: number;
   /** 股息率 TTM，% */
   dividend: number;
-  /** 年初至今涨跌，% */
+  /** 12/04 快照时的年初至今涨跌，%，仅作历史快照留存 */
   ytd: number;
   /** 距 52 周最高价的回撤，% （负数） */
   fromHigh: number;
@@ -26,8 +26,10 @@ export interface Holding {
   turnover: number;
   /** 总市值，亿港元 */
   cap: number;
-  /** 快照价，港元。用于按整手推算建仓基准 */
+  /** 12/04 建仓价，港元。用于按整手推算建仓基准 */
   price: number;
+  /** 最新延时价，港元。用于计算自 12/04 以来的变化 */
+  latest: number;
   /** 每手股数（港交所 lot） */
   lot: number;
 }
@@ -75,9 +77,10 @@ export interface Portfolio {
 
 export const snapshot = {
   date: '2026-12-04',
-  market: '港股盘中延时快照',
-  source: 'westock-data',
-  note: '不同平台延时报价会有差异；本页六只标的统一取同一源、同一时点，只用于横向比较。',
+  liveAt: '2026-12-11 13:02',
+  market: '12/04 建仓价 + 12/11 延时行情',
+  source: 'westock-data / 腾讯行情',
+  note: '建仓价取 2026-12-04 11:59，最新价取 2026-12-11 13:02 港股延时行情；不同平台会有差异，仅用于横向比较。',
 };
 
 export const portfolios: Portfolio[] = [
@@ -91,12 +94,12 @@ export const portfolios: Portfolio[] = [
       {
         code: '09992.HK', name: '泡泡玛特', role: '潮玩 IP 与零售', weight: 50,
         pe: 11.65, pb: 7.04, dividend: 2.06, ytd: -27.94, fromHigh: -50.9, turnover: 0.11, cap: 1775.3,
-        price: 133.3, lot: 200,
+        price: 133.3, latest: 132.0, lot: 200,
       },
       {
         code: '00700.HK', name: '腾讯控股', role: '社交、游戏与广告平台', weight: 50,
         pe: 11.22, pb: 2.19, dividend: 1.57, ytd: -42.87, fromHigh: -46.5, turnover: 0.08, cap: 30842.3,
-        price: 339.2, lot: 100,
+        price: 339.2, latest: 343.6, lot: 100,
       },
     ],
   },
@@ -110,12 +113,12 @@ export const portfolios: Portfolio[] = [
       {
         code: '00100.HK', name: 'MINIMAX-W', role: '通用大模型（WVR 架构）', weight: 50,
         pe: null, pb: 2.98, dividend: 0, ytd: 2.36, fromHigh: -87.3, turnover: 18.79, cap: 595.3,
-        price: 168.9, lot: 20,
+        price: 168.9, latest: 217.4, lot: 20,
       },
       {
         code: '02513.HK', name: '智谱', role: '通用大模型，2026-01-08 上市', weight: 50,
         pe: null, pb: 3.29, dividend: 0, ytd: 202.24, fromHigh: -88.2, turnover: 8.54, cap: 1712.4,
-        price: 351.2, lot: 100,
+        price: 351.2, latest: 417.2, lot: 100,
       },
     ],
   },
@@ -129,12 +132,12 @@ export const portfolios: Portfolio[] = [
       {
         code: '00883.HK', name: '中国海洋石油', role: '上游油气开采', weight: 50,
         pe: 6.25, pb: 1.03, dividend: 6.98, ytd: 7.72, fromHigh: -27.6, turnover: 0.03, cap: 10142.9,
-        price: 21.34, lot: 1000,
+        price: 21.34, latest: 21.14, lot: 1000,
       },
       {
         code: '02328.HK', name: '中国财险', role: '财产险承保与投资', weight: 50,
         pe: 6.8, pb: 1.08, dividend: 5.31, ytd: 9.77, fromHigh: -3.8, turnover: 0.10, cap: 3774.6,
-        price: 16.97, lot: 2000,
+        price: 16.97, latest: 16.78, lot: 2000,
       },
     ],
   },
