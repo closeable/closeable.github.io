@@ -18,6 +18,7 @@ export async function getStaticPaths() {
 interface Props { post: Post; newer: Post | null; older: Post | null; }
 const { post, newer, older } = Astro.props;
 const { Content, headings } = await render(post);
+const related = (await getAllPosts()).filter(p => p.id !== post.id).map(p => ({p, score: p.data.tags.filter(t => post.data.tags.includes(t)).length * 3 + Number(p.data.category === post.data.category)})).filter(x => x.score > 0).sort((a,b) => b.score - a.score).slice(0,3);
 const minutes = readingTime(post.body ?? '');
 const site = Astro.site ?? new URL('https://closeable.github.io');
 const personId = `${site.origin}/#person`;
@@ -62,6 +63,7 @@ const articleSchema = {
         </div>
       </header>
 
+      <div class="reading-controls" aria-label="阅读设置"><button type="button" id="reader-focus" aria-pressed="false">专注阅读</button><label>正文字号 <select id="reader-size"><option value="16">标准</option><option value="19">大</option><option value="22">特大</option></select></label></div>
       <p class="article-lead">{post.data.description}</p>
       <div class="prose"><Content /></div>
 
@@ -69,6 +71,7 @@ const articleSchema = {
         {post.data.tags.map((tag) => <a class="tag" href={tagUrl(tag)}>#{tag}</a>)}
       </div>
 
+      {related.length > 0 && <section class="related"><h2>同主题接着读</h2><ul>{related.map(({p}) => <li><a href={`/blog/${p.id}/`}>{p.data.title}</a></li>)}</ul></section>}
       <nav class="post-nav" aria-label="文章导航">
         {newer ? (
           <a href={`/blog/${newer.id}/`}>
@@ -102,4 +105,14 @@ const articleSchema = {
   // 窄屏下目录默认收起：五六个条目会占掉整屏，把标题挤到折叠线以下
   const tocDetails = document.querySelector<HTMLDetailsElement>('.toc-details');
   if (tocDetails && window.matchMedia('(max-width: 900px)').matches) tocDetails.open = false;
+  const layout=document.querySelector<HTMLElement>('.article-layout')!;
+  const focus=document.querySelector<HTMLButtonElement>('#reader-focus')!;
+  const size=document.querySelector<HTMLSelectElement>('#reader-size')!;
+  function toggle(on:boolean){layout.classList.toggle('focused',on);focus.setAttribute('aria-pressed',String(on));focus.textContent=on?'退出专注':'专注阅读'}
+  focus.onclick=()=>toggle(!layout.classList.contains('focused'));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape' && layout.classList.contains('focused')){toggle(false);focus.focus()}});
+  size.onchange=()=>layout.style.setProperty('--reading-size',size.value+'px');
 </script>
+<style>
+.reading-controls{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:14px 0}.reading-controls :is(button,select){background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;font:inherit;padding:7px 10px;cursor:pointer}.prose{font-size:var(--reading-size,16px)}.article-layout.focused{display:block;max-width:min(100% - 36px,720px)}.focused .toc,.focused .related,.focused .post-nav,.focused .article-footer{display:none}.related{margin:26px 0}.related li{margin-block:8px}
+</style>

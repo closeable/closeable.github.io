@@ -27,6 +27,7 @@ const tags = [...groupBy(posts.flatMap((p) => p.data.tags), (tag) => tag).entrie
       <input class="search-input" id="search" type="search" placeholder="搜索文章…" aria-label="搜索文章" />
     </div>
 
+    <p><button type="button" class="tag" id="random-read">随机读一篇</button> <small id="random-count" aria-live="polite"></small></p>
     <details class="tag-section" id="tags">
       <summary class="tag-section-head">
         <span class="tag-section-label">按标签筛选</span>
@@ -78,6 +79,8 @@ const tags = [...groupBy(posts.flatMap((p) => p.data.tags), (tag) => tag).entrie
       if (show) visible++;
     });
     if (empty) empty.hidden = visible !== 0;
+    random.disabled = visible === 0;
+    document.getElementById('random-count')!.textContent = `从当前 ${visible} 篇中选择`;
   }
 
   buttons.forEach((btn) => btn.addEventListener('click', () => {
@@ -96,7 +99,10 @@ const tags = [...groupBy(posts.flatMap((p) => p.data.tags), (tag) => tag).entrie
     document.querySelector('.post-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }));
 
+  const random = document.querySelector<HTMLButtonElement>('#random-read')!;
+  random.onclick = () => { const links = [...cards].filter(c => c.style.display !== 'none').map(c => c.querySelector<HTMLAnchorElement>('a[href^="/blog/"]')).filter(Boolean); const link = links[Math.floor(Math.random()*links.length)]; if(link) location.assign(link.href); };
   input?.addEventListener('input', apply);
+  apply();
 </script>
 
 <style>
