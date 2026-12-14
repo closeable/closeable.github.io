@@ -61,6 +61,8 @@ SELECT status FROM orders WHERE user_id = 42;
 
 这种查询只扫描索引即可完成，代价远低于回表。
 
+[打开 SQL 索引实验台](/tools/sql-lab/)，用同一张订单表对比建立联合索引前后的真实 SQLite 查询计划。试着把 `status` 改成 `amount`，观察覆盖索引标记有没有变化。
+
 ## 小结
 
 索引优化的顺序应该是：先看慢查询的实际执行计划，再调整索引，最后验证效果。`EXPLAIN` 比任何经验规则都可靠。

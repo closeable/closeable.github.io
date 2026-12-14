@@ -1,0 +1,55 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+---
+<BaseLayout title="截图文字识别 OCR" description="在本机提取图片里的中英文，校对后直接送入提示词模板。图片不会上传。">
+  <main class="container ocr">
+    <div class="page-head"><a href="/tools/">← 工具箱</a><h1>截图文字识别</h1><p>把截图变成可编辑的文字，再用提示词整理成笔记或润色文章。图片始终留在你的设备。</p></div>
+    <div class="columns">
+      <section><small>01 / 输入</small><h2>选择或粘贴截图</h2><p>支持 PNG、JPEG、WebP（最多 12 MB、1600 万像素）。也可在此页按 Ctrl / ⌘ + V 粘贴截图。</p>
+        <label for="ocr-file">本地图片</label><input id="ocr-file" type="file" accept="image/png,image/jpeg,image/webp" />
+        <img id="ocr-preview" alt="待识别截图预览" hidden />
+        <label for="ocr-lang">文字语言</label><select id="ocr-lang"><option value="chi_sim+eng">简体中文 + English</option><option value="eng">仅 English</option></select>
+        <button id="ocr-run" class="primary" disabled>开始识别</button>
+        <progress id="ocr-progress" max="100" value="0" aria-label="当前阶段进度"></progress><span id="ocr-status" role="status">等待图片。首次识别按需下载本地引擎及语言包，约 7–9 MB。</span>
+      </section>
+      <section><small>02 / 校对</small><h2><label for="ocr-text">核对识别结果</label></h2><p>请对照原图检查数字、专有名词和换行。手写字、倾斜或模糊的文字可能识别不准。</p><textarea id="ocr-text" rows="10" placeholder="识别结果会显示在这里，可直接修改。"></textarea>
+        <label for="ocr-template">下一步使用的提示词</label><select id="ocr-template"><option value="note-organizer">整理零散笔记</option><option value="article-polish">润色文章</option><option value="meeting-notes">整理会议纪要</option></select>
+        <div class="actions"><button id="ocr-use" class="primary" disabled>带入提示词 →</button><button id="ocr-copy" disabled>复制文字</button></div><span role="status" id="ocr-feedback"></span>
+      </section>
+    </div>
+    <p class="credits">识别仅在浏览器运行，不调用云端 AI。使用本站托管的 <a href="/vendor/ocr-6.0.1/Tesseract-LICENSE.txt">Tesseract.js 6.0.1</a>、<a href="/vendor/ocr-6.0.1/Core-LICENSE.txt">core 6.1.2</a> 及 <a href="/vendor/ocr-6.0.1/Tessdata-LICENSE.txt">中英文训练数据</a>（@tesseract.js-data 1.0.0，4.0.0_best_int）。</p>
+  </main>
+</BaseLayout>
+<script is:inline>
+(() => {
+  const $ = id => document.getElementById('ocr-'+id);
+  const file=$('file'), img=$('preview'), run=$('run'), out=$('text'), lang=$('lang'), bar=$('progress'), status=$('status'), feedback=$('feedback');
+  const path='/vendor/ocr-6.0.1/'; let selected=null, previewUrl='', busy=false, importing=null, generation=0;
+  const refresh=()=>{ $('use').disabled=$('copy').disabled=busy||!out.value.trim(); run.disabled=busy||!selected; file.disabled=lang.disabled=out.readOnly=busy; };
+  async function accept(f){
+    if(busy||!f)return;
+    const n=++generation; selected=null; img.hidden=true; img.removeAttribute('src'); URL.revokeObjectURL(previewUrl); refresh(); bar.value=0;
+    if(!['image/png','image/jpeg','image/webp'].includes(f.type)||f.size>12*1024*1024){status.textContent='请选择不超过 12 MB 的 PNG、JPEG 或 WebP 图片。';return;}
+    const url=URL.createObjectURL(f), probe=new Image();probe.src=url;
+    try{await probe.decode();if(n!==generation){URL.revokeObjectURL(url);return;}if(probe.width*probe.height>16000000)throw Error();}
+    catch{URL.revokeObjectURL(url);if(n===generation)status.textContent='图片无法读取或超过 1600 万像素，请裁剪后重试。';return;}
+    previewUrl=url;selected=f;img.src=url;img.hidden=false;status.textContent=`已选择 ${probe.width} × ${probe.height} 图片。点击「开始识别」生成新结果。`; refresh();
+  }
+  file.onchange=()=>accept(file.files[0]);document.addEventListener('paste',e=>{const item=Array.from(e.clipboardData?.items||[]).find(i=>i.type.startsWith('image/'));if(item&&!busy){e.preventDefault();accept(item.getAsFile());}});
+  function engine(){if(window.Tesseract)return Promise.resolve(window.Tesseract);return importing??=(new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=path+'tesseract.min.js';s.onload=()=>resolve(window.Tesseract);s.onerror=()=>{importing=null;s.remove();reject(Error());};document.head.append(s);}));}
+  run.onclick=async()=>{
+    if(!selected||busy)return;busy=true;refresh();bar.value=0;status.textContent='正在准备本地识别引擎…';feedback.textContent='';let worker;
+    try{const T=await engine();const names={'loading tesseract core':'加载本地引擎','initializing tesseract':'启动识别引擎','loading language traineddata':'加载语言包','initializing api':'准备识别','recognizing text':'识别文字'};
+      worker=await T.createWorker(lang.value,1,{workerPath:path+'worker.min.js',corePath:path+'tesseract-core-lstm.wasm.js',langPath:path,workerBlobURL:false,logger:m=>{const p=Math.round((m.progress||0)*100);bar.value=p;status.textContent=(names[m.status]||'准备识别')+' · '+p+'%';}});
+      const result=await worker.recognize(selected);out.value=result.data.text.trim();bar.value=100;status.textContent=out.value?'识别完成，请对照原图校对。':'未识别到文字，请尝试更清晰、方向正确的图片。';
+    }catch{status.textContent='识别失败，请检查网络能否下载引擎，或换一张较小的清晰截图重试。';}
+    finally{if(worker)await worker.terminate();busy=false;refresh();}
+  };
+  out.oninput=refresh;
+  $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(out.value);feedback.textContent='已复制校对后的文字。';}catch{out.focus();out.select();feedback.textContent='已选中文字，可手动复制。';}};
+  $('use').onclick=()=>{const id=$('template').value;try{sessionStorage.setItem('ocr-prompt.v1',JSON.stringify({id,text:out.value,time:Date.now()}));location.assign('/prompts/?from=ocr#'+id);}catch{feedback.textContent='浏览器不允许暂存，请复制文字后手动粘贴到提示词库。';}};
+})();
+</script>
+<style>
+.ocr{padding-bottom:3rem}.columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.columns section{display:flex;flex-direction:column;gap:.8rem;padding:clamp(1.1rem,3vw,2rem);min-width:0;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius)}small{color:var(--accent);font:600 .78rem var(--mono)}h2,p{margin:0}section p,.credits,section span{color:var(--text-soft);font-size:.9rem;line-height:1.65}section label{font-weight:600}input,textarea,select,button{min-width:0;font:inherit;color:var(--text);background:var(--surface-2);border:1px solid var(--border);border-radius:.6rem;padding:.65rem}textarea{width:100%;box-sizing:border-box;resize:vertical}button{cursor:pointer}.primary{background:var(--accent);color:white;border-color:transparent;font-weight:650}button:disabled{opacity:.5;cursor:not-allowed}.actions{display:flex;flex-wrap:wrap;gap:.6rem}progress{width:100%;height:.55rem;accent-color:var(--accent)}img{max-width:100%;height:150px;object-fit:contain;background:var(--surface-2)}.credits{margin-top:1.2rem}@media(max-width:720px){.columns{grid-template-columns:1fr}}
+</style>

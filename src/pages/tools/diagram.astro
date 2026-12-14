@@ -1,0 +1,22 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+const example = `flowchart TD
+  Q[用户问题] --> R[混合检索]
+  I[文档索引] --> R
+  R --> S[重排候选段落]
+  S --> G[生成带引用的回答]`;
+---
+<BaseLayout title="Mermaid 流程图实验台" description="修改 RAG 流程图的 Mermaid 源码，在浏览器预览并下载 SVG。">
+<main class="container diagram"><a href="/tools/">← 工具箱</a><p class="kicker">作坊实验 / 图解</p><h1>Mermaid 流程图实验台</h1><p>从一张 RAG 查询流程图开始：在「混合检索」前加上权限过滤，再看数据怎样流动。</p>
+<section><h2>01 · 编辑流程</h2><label for="source">Mermaid 源码</label><textarea id="source" rows="8" maxlength="8000" spellcheck="false">{example}</textarea><p>支持 flowchart / graph 流程图。用 <code>A[节点] --> B[节点]</code> 连接两个步骤；不支持链接、配置指令或自定义样式。</p><div class="actions"><button id="render">预览流程图</button><button id="reset">恢复 RAG 示例</button></div></section>
+<section><h2>02 · 预览与导出</h2><p id="notice" role="status">点击「预览流程图」，首次使用才加载本地绘图引擎。</p><img id="chart" hidden alt="当前 Mermaid 源码生成的流程图"/><button id="save" disabled>下载 SVG</button></section><p>所有绘制均在本机完成，不上传代码。Mermaid 11.12.2 · <a href="/vendor/mermaid-11.12.2/LICENSE">MIT 许可</a></p><a href="/blog/rag-production-playbook/">读文章：RAG 工程实战 →</a></main></BaseLayout>
+<style>.diagram{max-width:860px;padding-block:40px 64px}.diagram p{line-height:1.75}.kicker{margin-top:30px;color:var(--muted)}.diagram section{padding:clamp(16px,3vw,28px);border:1px solid var(--border);border-radius:14px;margin:20px 0;background:var(--surface)}textarea{display:block;box-sizing:border-box;width:100%;margin-top:9px;padding:12px;font:1rem/1.55 monospace;resize:vertical}.actions{display:flex;gap:10px;flex-wrap:wrap}.diagram button,.diagram textarea{color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:6px}.diagram button{padding:9px 14px;font:inherit;cursor:pointer}.diagram button:disabled{opacity:.5;cursor:default}.diagram img:not([hidden]){display:block;max-width:100%;width:100%;max-height:540px;object-fit:contain;background:white;margin-bottom:14px;border-radius:6px}#notice{white-space:pre-wrap;overflow-wrap:anywhere}</style>
+<script>
+const source=document.querySelector<HTMLTextAreaElement>('#source')!,chart=document.querySelector<HTMLImageElement>('#chart')!,notice=document.querySelector('#notice')!,save=document.querySelector<HTMLButtonElement>('#save')!;
+let frame:HTMLIFrameElement|null=null,url='',timer=0;
+function stop(){window.clearTimeout(timer);frame?.remove();frame=null;}
+function clear(){stop();save.disabled=true;chart.hidden=true;chart.removeAttribute('src');if(url)URL.revokeObjectURL(url);url='';}
+function render(){clear();notice.textContent='正在本地生成流程图…';frame=document.createElement('iframe');frame.title='隔离的绘图引擎';frame.setAttribute('aria-hidden','true');frame.tabIndex=-1;frame.style.cssText='position:fixed;left:-10000px;top:0;width:800px;height:600px;border:0';frame.sandbox.add('allow-scripts');frame.src='/vendor/mermaid-11.12.2/render.html';document.body.append(frame);timer=window.setTimeout(()=>{stop();notice.textContent='绘制超时或引擎加载失败，请简化流程或重试。';},20000);}
+window.addEventListener('message',({source:sender,data})=>{if(!frame||sender!==frame.contentWindow||!data)return;if(data.ready){frame.contentWindow!.postMessage({text:source.value},'*');return;}stop();if(typeof data.svg==='string'){url=URL.createObjectURL(new Blob([data.svg],{type:'image/svg+xml;charset=utf-8'}));chart.src=url;chart.hidden=false;save.disabled=false;notice.textContent='预览已更新，可下载矢量图。';}else notice.textContent='未能生成：'+String(data.error||'绘图失败');});
+source.addEventListener('input',()=>{clear();notice.textContent='源码已修改，请重新预览。';});document.querySelector('#render')!.addEventListener('click',render);document.querySelector('#reset')!.addEventListener('click',()=>{source.value=source.defaultValue;render();});save.onclick=()=>{if(!url)return;const a=document.createElement('a');a.href=url;a.download='rag-flowchart.svg';a.click();};window.addEventListener('pagehide',clear);
+</script>

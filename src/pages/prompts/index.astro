@@ -95,6 +95,26 @@ const keys = (text: string) => [...new Set(Array.from(text.matchAll(/\{\{([^{}]+
     });
   });
 
+  // OCR 工具通过 sessionStorage 将校对后的文字交给对应模板；不上传、不跨标签页持久化。
+  try {
+    const raw = sessionStorage.getItem('ocr-prompt.v1');
+    if (raw) {
+      sessionStorage.removeItem('ocr-prompt.v1');
+      const handoff = JSON.parse(raw) as { id?: string; text?: string; time?: number };
+      const isFresh = Date.now() - (handoff.time || 0) < 120000;
+      const fromOCR = new URLSearchParams(location.search).get('from') === 'ocr';
+      const card = fromOCR && isFresh && handoff.id && ['note-organizer','article-polish','meeting-notes'].includes(handoff.id) && location.hash === '#' + handoff.id ? document.getElementById(handoff.id) : null;
+      const field = card?.querySelector<HTMLTextAreaElement>('[data-field]');
+      if (card && field && handoff.text) {
+        field.value = handoff.text;
+        card.querySelector<HTMLDetailsElement>('details')?.setAttribute('open', '');
+        card.dispatchEvent(new Event('input', { bubbles: true }));
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        field.focus({ preventScroll: true });
+      }
+    }
+  } catch { /* 隐私存储被禁用时不影响提示词库 */ }
+
   async function copyText(text: string): Promise<boolean> {
     try {
       await navigator.clipboard.writeText(text);

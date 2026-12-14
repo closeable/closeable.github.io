@@ -1,0 +1,18 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+const initial = 'SELECT status FROM orders WHERE user_id = 42;';
+---
+<BaseLayout title="SQL 索引实验台" description="在浏览器用同一份 SQLite 订单样本对比建立联合索引前后的查询计划。">
+<main class="container lab"><a href="/tools/">← 工具箱</a><p>作坊实验 / 数据库</p><h1>SQL 索引实验台</h1><p>同一句查询，加索引后还会逐行找吗？在 12,000 条订单上，对比 SQLite 优化器给出的两份计划。</p>
+<section><h2>01 · 修改查询</h2><p><code>orders(id, user_id, status, amount)</code>，600 位用户。试试把 <code>status</code> 换成 <code>amount</code>，看看 COVERING 是否消失。</p><label for="query">SQL 查询</label><textarea id="query" maxlength="4000" rows="4" spellcheck="false">{initial}</textarea><div class="actions"><button id="run">对比执行计划</button><button id="stop" disabled>取消</button><button id="reset">恢复示例</button></div><p id="status" role="status">首次运行时加载本地 SQLite 引擎。</p></section>
+<section><h2>02 · 阅读计划</h2><div class="plans"><article><h3>建立索引前</h3><pre id="before">等待运行</pre></article><article><h3>建立索引后</h3><pre id="after">等待运行</pre></article></div><p>新增索引：<code>idx_orders_user_status (user_id, status)</code>。SCAN 表示扫描，SEARCH 表示按条件定位，COVERING 表示需要的字段都在索引内。这里展示的是计划，不是耗时测量。</p></section><p>使用 sql.js 1.13.0，在独立线程中创建临时库；不上传 SQL，不执行查询本身。<a href="/sql-lab/vendor/LICENSE">开源许可</a></p><a href="/blog/index-not-a-silver-bullet/">读文章：索引不是银弹 →</a></main>
+</BaseLayout>
+<style>.lab{max-width:850px;padding-block:40px 64px}.lab section,.plans article{padding:clamp(14px,3vw,26px);border:1px solid var(--border);border-radius:12px;background:var(--surface);margin:20px 0}.lab p{line-height:1.8}.lab textarea{display:block;width:100%;box-sizing:border-box;font:1rem/1.5 monospace;resize:vertical;padding:12px;margin:8px 0}.actions,.plans{display:flex;gap:10px;flex-wrap:wrap}.plans article{flex:1 1 240px;min-width:0;margin:0}.plans pre{white-space:pre-wrap;overflow-wrap:anywhere}.lab button,.lab textarea{color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:6px}.lab button{padding:9px 14px;font:inherit;cursor:pointer}.lab button:disabled{opacity:.5}#run{font-weight:bold}</style>
+<script>
+const el=(s:string)=>document.getElementById(s)!;const query=el('query') as HTMLTextAreaElement, run=el('run') as HTMLButtonElement, stop=el('stop') as HTMLButtonElement;
+let worker:Worker|null=null,timer=0; const initial=query.defaultValue;
+function finish(message:string){clearTimeout(timer);worker?.terminate();worker=null;run.disabled=false;stop.disabled=true;el('status').textContent=message;}
+function clear(){el('before').textContent=el('after').textContent='等待运行';}
+run.onclick=()=>{clear();run.disabled=true;stop.disabled=false;el('status').textContent='正在准备订单库并生成查询计划…';try{worker=new Worker('/sql-lab/worker.js');worker.onmessage=({data})=>{if(data.error){finish('未生成计划：'+data.error);return;}el('before').textContent=data.before.join('\n');el('after').textContent=data.after.join('\n');finish('对比完成。');};worker.onerror=()=>finish('引擎加载失败，请刷新后重试。');timer=window.setTimeout(()=>finish('等待超时，已取消。请简化查询或重试。'),20000);worker.postMessage(query.value);}catch{finish('浏览器未能启动工作线程。')}};
+stop.onclick=()=>finish('已取消，可再次运行。');el('reset').onclick=()=>{finish('已恢复示例。');query.value=initial;clear()};window.addEventListener('pagehide',()=>finish('已停止。'));
+</script>
