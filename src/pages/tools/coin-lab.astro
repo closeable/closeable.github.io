@@ -1,0 +1,18 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+---
+<BaseLayout title="硬币实验台 · 小天的AI作坊" description="抛硬币前先猜一次，看看样本增加时，比例是否每一步都向一半靠拢。">
+<main class="container lab"><a href="/tools/">← 工具</a><p>作坊实验 · 01 / 概率</p><h1>再抛一次，会更接近一半吗？</h1><p>先抛一组作为起点，再猜下一组的正面比例将比现在更接近还是更远离 50%。这里比较的是累计比例。</p>
+<section><h2>实验台</h2><label>我的预测 <select id="guess"><option>更接近</option><option>更远离</option><option>不变</option></select></label><div class="buttons">{[1,10,100].map(n=><button data-count={n}>抛 {n} 次</button>)}</div><p id="score" role="status">尚未抛掷。第一次结果将作为比较起点。</p><progress id="bar" aria-label="累计正面比例" value="0" max="100"></progress><p id="last">最近结果将显示在这里。</p><button id="csv" disabled>下载 CSV</button> <button id="reset" disabled>清空本次记录</button></section><p>模拟采用浏览器随机数，不上传记录；刷新会清空。单次会话最多 10,000 抛。</p><a href="/blog/seeing-theory-interactive/">读文章：为什么不保证每次都更接近一半？</a> · <a href="/tags/有趣的网站/">浏览全部网站手记</a></main>
+</BaseLayout>
+<style>.lab{max-width:760px;padding-block:40px 64px}.lab section{padding:clamp(16px,4vw,32px);border:1px solid var(--border);border-radius:14px;margin-block:24px;background:var(--surface)}.lab p{line-height:1.8}.buttons{display:flex;flex-wrap:wrap;gap:8px;margin-block:16px}.lab button,.lab select{font:inherit;padding:8px 12px;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:6px}.lab button:enabled{cursor:pointer}.lab button:disabled{opacity:.5}.lab progress{width:100%}#last{overflow-wrap:anywhere}</style>
+<script>
+const $=<T extends HTMLElement>(id:string)=>document.getElementById(id) as T;
+const outcomes:number[]=[];let heads=0;
+const csv=$<HTMLButtonElement>('csv'),reset=$<HTMLButtonElement>('reset'),bar=$<HTMLProgressElement>('bar');
+const btns=document.querySelectorAll<HTMLButtonElement>('[data-count]');
+function controls(){csv.disabled=reset.disabled=!outcomes.length;btns.forEach(b=>b.disabled=outcomes.length+Number(b.dataset.count)>10000)}
+btns.forEach(b=>b.onclick=()=>{const n=outcomes.length,h=heads;for(let i=0;i<Number(b.dataset.count);i++){const bit=Number(Math.random()<.5);heads+=bit;outcomes.push(bit)}const m=outcomes.length,p=heads/m,delta=Math.abs(2*heads-m)*n-Math.abs(2*h-n)*m;const actual=delta<0?'更接近':delta>0?'更远离':'不变';const verdict=n?`先前 ${(h/n*100).toFixed(2)}%；现在${actual}，预测${actual===$<HTMLSelectElement>('guess').value?'正确':'不符'}。`:'已建立起点，现在可以预测。';$('score').textContent=`${m} 次中有 ${heads} 次正面，占 ${(p*100).toFixed(2)}%。${verdict}`;bar.value=p*100;$('last').textContent='最近 '+Math.min(12,m)+' 次（从旧到新）：'+outcomes.slice(-12).map(x=>x?'正':'反').join(' · ');controls()});
+reset.onclick=()=>{outcomes.length=0;heads=0;bar.value=0;$('score').textContent='已清空。下一次结果将作为起点。';$('last').textContent='最近结果将显示在这里。';controls()};
+csv.onclick=()=>{const url=URL.createObjectURL(new Blob(['\uFEFF序号,结果\r\n'+outcomes.map((x,i)=>`${i+1},${x?'正':'反'}`).join('\r\n')],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='硬币实验记录.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),3000)};
+</script>

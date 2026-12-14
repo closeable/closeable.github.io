@@ -8,6 +8,7 @@ export const GET: APIRoute = async () => {
   const posts = await getAllPosts();
 
   const items = [
+    { title: '硬币实验台', desc: '预测、抛硬币、比较偏差并下载 CSV。', category: '工具', tags: ['概率', '交互实验'], url: '/tools/coin-lab/', type: '页面' as const },
     ...posts.map((p) => ({
       title: p.data.title,
       desc: p.data.description,
