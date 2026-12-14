@@ -8,6 +8,7 @@ export const GET: APIRoute = async () => {
   const posts = await getAllPosts();
 
   const items = [
+    {title:'图片压缩台',desc:'浏览器本地换格式、调画质和尺寸，拖动对比压缩前后，直接下载。',category:'工具',tags:['图片压缩','WebP','Squoosh'],url:'/tools/image/',type:'页面' as const},
     {title:'SQL 索引实验台',desc:'执行 SQLite 查询，比较索引前后的执行计划。',category:'工具',tags:['SQL','数据库','sql.js'],url:'/tools/sql-lab/',type:'页面' as const},
     {title:'游戏 GIF 录制',desc:'在幸存者里录制三秒，下载精彩瞬间。',category:'游戏',tags:['动图','gifenc'],url:'/play/survivor/',type:'页面' as const},
     {title:'截图识字 OCR',desc:'识别中英文并校对，送入提示词。',category:'工具',tags:['OCR','图片','Tesseract'],url:'/tools/ocr/',type:'页面' as const},

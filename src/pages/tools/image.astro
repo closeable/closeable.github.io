@@ -1,0 +1,84 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+---
+<BaseLayout title="图片压缩台 · 小天的AI作坊" description="在浏览器里压缩图片、换格式、调尺寸，拖动对比线看差异。图片不上传，处理完直接下载。">
+<main class="container img-lab"><a href="/tools/">← 工具</a><p>作坊自制 · 图片处理</p><h1>图片压缩台</h1><p>把图拖进来，选个格式和质量，拖动中间的线比较压缩前后。所有处理都在你的浏览器里完成，图片不会上传到任何服务器。</p>
+<section class="drop" id="drop"><div><strong>点击选择图片</strong>，或把图片拖到这里，也可以直接 Ctrl / ⌘ + V 粘贴截图。</div><input id="file" type="file" accept="image/png,image/jpeg,image/webp,image/avif,image/gif" hidden /></section>
+<div class="work" id="work" hidden>
+  <div class="controls">
+    <label>输出格式<select id="format"></select></label>
+    <label>画质 <output id="quality-out">75</output><input id="quality" type="range" min="1" max="100" value="75" /></label>
+    <label>宽度 <output id="width-out"></output><input id="width" type="range" min="1" max="100" value="100" /></label>
+    <label>缩放方式<select id="scale-mode"><option value="quality">优先保细节</option><option value="smooth">平滑缩放</option></select></label>
+    <button id="download" type="button">下载压缩后的图片</button>
+    <p role="status" id="status" class="status">处理中…</p>
+  </div>
+  <div class="compare-wrap"><div class="compare" id="compare"><img id="after" alt="压缩后的图片" /><div class="before-clip" id="before-clip"><img id="before" alt="压缩前的图片" /></div><span class="tag tag-before">原图</span><span class="tag tag-after">压缩后</span><div class="handle" id="handle"></div></div><input id="split" type="range" min="0" max="100" value="50" aria-label="拖动比较压缩前后" /></div>
+  <div class="stats" id="stats"></div>
+</div>
+<section class="notes"><h2>怎么读这张对比图</h2><p>把中间的线拖到文字、发丝或渐变处，比盯着体积数字更容易选对。质量只是起点，不是标准答案：缩到手机里看不清的细节，不值得多传几十 KB。</p><p>PNG 适合纯色和线条，JPEG 适合照片，WebP 通常比前两者更小。AVIF 能否使用取决于你的浏览器。想再编辑、再导出，请留好原图，别拿有损成品反复压。</p><p>灵感来自 <a href="https://squoosh.app/" target="_blank" rel="noopener">Squoosh</a>，读它的故事可以看<a href="/blog/squoosh-local-image/">这篇手记</a>。</p></section>
+</main>
+</BaseLayout>
+<style>
+.img-lab{max-width:1040px;padding-block:36px 72px}.img-lab h1{margin:18px 0 8px}.img-lab>p{color:var(--muted);line-height:1.8}
+.drop{margin:24px 0;padding:48px 20px;text-align:center;border:2px dashed var(--border);border-radius:14px;color:var(--muted);cursor:pointer;transition:.2s}.drop:hover,.drop.over{border-color:var(--accent);background:var(--surface)}
+.work{display:grid;grid-template-columns:minmax(220px,280px) minmax(0,1fr);gap:28px;align-items:start;margin-top:26px}
+.controls{display:grid;gap:18px;padding:20px;border:1px solid var(--border);border-radius:14px;background:var(--surface)}.controls label{display:grid;gap:7px;font-weight:600}.controls select,.controls input[type=range]{width:100%;font:inherit}.controls select{padding:9px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text)}.controls output{color:var(--accent);font-variant-numeric:tabular-nums}.controls button{font:inherit;font-weight:700;padding:12px;border:0;border-radius:8px;background:var(--text);color:var(--surface);cursor:pointer}.controls button:disabled{opacity:.5;cursor:not-allowed}.status{font-size:13px;color:var(--muted);line-height:1.6;margin:0;overflow-wrap:anywhere}
+.compare-wrap{min-width:0}.compare{position:relative;line-height:0;border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--surface)}.compare img{display:block;width:100%;height:auto}.before-clip{position:absolute;inset:0;clip-path:inset(0 50% 0 0)}.before-clip img{width:100%}.tag{position:absolute;top:10px;padding:3px 9px;border-radius:6px;font:600 12px/1.4 sans-serif;line-height:1.4;background:rgba(0,0,0,.55);color:#fff}.tag-before{left:10px}.tag-after{right:10px}.handle{position:absolute;top:0;bottom:0;left:50%;width:2px;background:#fff;transform:translateX(-1px);pointer-events:none}
+#split{width:100%;margin-top:12px}.stats{margin-top:16px;display:flex;flex-wrap:wrap;gap:12px}.stats span{padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-size:14px;font-variant-numeric:tabular-nums}.stats b{color:var(--accent)}
+.notes{margin-top:44px}.notes h2{font-size:1.1rem}.notes p{color:var(--muted);line-height:1.85;max-width:70ch}
+@media(max-width:760px){.work{grid-template-columns:1fr}.controls{order:2}.compare-wrap{order:1}}
+</style>
+<script is:inline>
+(()=>{
+  const $=id=>document.getElementById(id);
+  const drop=$('drop'),file=$('file'),work=$('work'),fmt=$('format'),qual=$('quality'),qout=$('quality-out'),wid=$('width'),wout=$('width-out'),scaleMode=$('scale-mode');
+  const before=$('before'),after=$('after'),clip=$('before-clip'),split=$('split'),handle=$('handle'),download=$('download'),status=$('status'),stats=$('stats');
+  let original=null,originalBytes=0,outBlob=null,resultURL=null,sourceURL=null,seq=0;
+
+  const formats=[['image/webp','WebP'],['image/jpeg','JPEG'],['image/png','PNG'],['image/avif','AVIF']];
+  function canEncode(mime){try{const c=document.createElement('canvas');c.width=c.height=1;return c.toDataURL(mime).toLowerCase().startsWith('data:'+mime)}catch{return false}}
+  for(const [mime,label] of formats){if(canEncode(mime)){const o=document.createElement('option');o.value=mime;o.textContent=label;fmt.append(o)}}
+  if(!fmt.options.length){const o=document.createElement('option');o.value='image/jpeg';o.textContent='JPEG';fmt.append(o)}
+
+  function human(b){if(b<1024)return b+' B';if(b<1048576)return (b/1024).toFixed(1)+' KB';return (b/1048576).toFixed(2)+' MB'}
+  function setSplit(v){clip.style.clipPath='inset(0 '+(100-Number(v))+'% 0 0)';handle.style.left=v+'%'}
+  split.oninput=()=>setSplit(split.value);
+  qual.oninput=()=>{qout.textContent=qual.value;schedule()};
+  wid.oninput=()=>{wout.textContent=wid.value+'%';schedule()};
+  fmt.onchange=()=>schedule();scaleMode.onchange=()=>schedule();
+
+  async function load(f){
+    if(!f||!f.type.startsWith('image/'))return;
+    const n=++seq;status.textContent='读取图片…';
+    try{
+      const bmp=await createImageBitmap(f);if(n!==seq)return;
+      original=bmp;originalBytes=f.size;if(sourceURL)URL.revokeObjectURL(sourceURL);sourceURL=URL.createObjectURL(f);
+      before.src=sourceURL;wid.value=100;wout.textContent='100%';work.hidden=false;download.disabled=true;
+      status.textContent='准备压缩…';await render();
+    }catch(e){status.textContent='无法打开这张图片，请换一张 PNG / JPEG / WebP。'}
+  }
+  let timer=0;function schedule(){clearTimeout(timer);timer=setTimeout(render,140)}
+  async function render(){
+    if(!original)return;const n=seq;const mime=fmt.value,quality=Number(qual.value)/100,ratio=Number(wid.value)/100;
+    const w=Math.max(1,Math.round(original.width*ratio)),h=Math.max(1,Math.round(original.height*ratio));
+    const c=document.createElement('canvas');c.width=w;c.height=h;const ctx=c.getContext('2d');
+    ctx.imageSmoothingEnabled=scaleMode.value==='smooth';ctx.imageSmoothingQuality=scaleMode.value==='smooth'?'high':'medium';
+    ctx.drawImage(original,0,0,w,h);
+    const blob=await new Promise(res=>c.toBlob(res,mime,quality));
+    if(n!==seq||!blob){status.textContent='压缩失败，请重试或换个格式。';return}
+    outBlob=blob;if(resultURL)URL.revokeObjectURL(resultURL);resultURL=URL.createObjectURL(blob);after.src=resultURL;
+    const saved=Math.round((1-blob.size/originalBytes)*100);
+    stats.innerHTML='<span>原图 <b>'+human(originalBytes)+'</b></span><span>压缩后 <b>'+human(blob.size)+'</b></span><span>体积变化 <b>'+(saved>=0?'减少 '+saved+'%':'增加 '+Math.abs(saved)+'%')+'</b></span><span>尺寸 <b>'+w+'×'+h+'</b></span>';
+    status.textContent='已生成 '+(fmt.selectedOptions[0]?.textContent||mime)+' · '+human(blob.size);download.disabled=false;
+  }
+  download.onclick=()=>{if(!outBlob)return;const a=document.createElement('a');a.href=resultURL;a.download='压缩图片.'+(fmt.value==='image/jpeg'?'jpg':fmt.value.split('/')[1]);a.click()};
+  drop.onclick=()=>file.click();
+  file.onchange=()=>load(file.files[0]);
+  ['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over')}));
+  ['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('over')}));
+  drop.addEventListener('drop',e=>load(e.dataTransfer.files[0]));
+  document.addEventListener('paste',e=>{const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'));if(it)load(it.getAsFile())});
+  setSplit(50);
+})();
+</script>
