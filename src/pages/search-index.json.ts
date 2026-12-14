@@ -53,6 +53,8 @@ export const GET: APIRoute = async () => {
     { title: 'GEO 获客实战手册', desc: '让 AI 在被问到「哪家好」时说得出你：品牌诊断、事实台账、内容写法、信源投放、五层验证与止损节奏', category: '创业', tags: ['GEO', '生成式引擎优化', '获客', '品牌'], url: '/startup/geo-handbook/', type: '页面' as const },
     { title: '投资专栏', desc: '用工资里剩下的钱按固定纪律买宽基指数基金：挑指数、定配比、设卖出条件、一年一次再平衡。不推票、不承诺收益', category: '页面', tags: ['投资', '指数基金', '定投', '资产配置'], url: '/invest/', type: '页面' as const },
     { title: '指数基金定投入门', desc: '10 章完整流程：先算三个数、挑指数与基金、定投的真实数学、配比与再平衡、什么时候卖、五种死法与复盘表', category: '投资', tags: ['指数基金', '定投', '宽基', '费率', '再平衡'], url: '/invest/handbook/', type: '页面' as const },
+    { title: '笔记封面制作器', desc: '输入标题、副标题与署名，下载 3:4 高清 PNG 封面。', category: '工具', tags: ['小红书', '封面', '图片'], url: '/tools/cover/', type: '页面' as const },
+    { title: '创业手册工作表', desc: '填写选品验证单、插件上架清单或 GEO 核验记录，导出 Markdown。', category: '创业', tags: ['工作表', '选品', '插件上架', 'GEO'], url: '/startup/worksheets/', type: '页面' as const },
     { title: '股票组合对比', desc: '三组各 100 万，从 2026-12-04 午间起算：整手建仓、现金零头、股息自动买入，2029-12-04 开箱。含逐只建仓明细、12/04 以来净值曲线与最新行情对照', category: '投资', tags: ['股票组合', '港股', '股息再投', '泡泡玛特', '腾讯', 'MiniMax', '智谱', '中海油', '中国财险'], url: '/invest/portfolios/', type: '页面' as const },
     { title: '关于作坊', desc: '关于小天和这间作坊，含联系方式', category: '页面', tags: [], url: '/about/', type: '页面' as const },
   ];
