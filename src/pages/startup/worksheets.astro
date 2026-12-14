@@ -1,0 +1,21 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+const sheets = [
+ {id:'product',title:'选品验证单',sub:'在做出整套产品之前，先判断有没有人愿意为最小样品付钱。',href:'/startup/handbook/',fields:[['谁遇到了什么麻烦？','例：第一次带班的老师，每周都要从零做家校沟通表。'],['你看到的需求证据','记录原话、发生时间和来源。把自己的推测单独标出来。'],['最小可售样品','只做一个能独立使用的样品；写清交付内容、价格与边界。'],['去哪里验证？','写下触达谁、如何展示、要观察什么行为。'],['继续或停止的条件','先写判断标准和复盘日期，再做实验。']]},
+ {id:'plugin',title:'插件上架清单',sub:'用一页纸走完「选一个小需求 → 做出可试版本 → 准备送审」。',href:'/startup/plugin-handbook/',fields:[['只解决哪一个动作？','写下用户目前的操作步骤，圈出插件能省掉的那一步。'],['第一版的验收场景','用户在哪个页面点击什么？成功和失败时分别看到什么？'],['权限与数据说明','列出每个权限及必要性，说明哪些数据只在本机、哪些会上传。不要填写密钥。'],['上架材料与缺口','列出图标、截图、商店描述、隐私说明，以及还缺哪一项。'],['发布前的最后一次测试','记录测试版本、浏览器、复现步骤和结果；明确什么问题会阻止发布。']]},
+ {id:'geo',title:'GEO 核验记录',sub:'固定问题和条件，留下前后两次回答的证据，而不是只保存一次好看的截图。',href:'/startup/geo-handbook/',fields:[['要核验的原始问题','写下客户会问的原话，复测时不要改写。'],['首次测试条件','记录日期、模型、是否联网、是否新对话及样本次数。'],['模型实际回答了什么？','摘录原句，区分提及、推荐和引用；记下能否打开引用来源。'],['本轮只改什么？','写下一处事实修正、支持它的公开证据和发布日期。'],['复测与判断','按原条件复测，记录未变化和变差的样本；不要把相关性当作因果。']]}
+];
+---
+<BaseLayout title="创业手册工作表 · 小天的AI作坊" description="填写选品验证单、插件上架清单和 GEO 核验记录，将行动计划导出为 Markdown。">
+<div class="container work"><a href="/startup/">← 创业专栏</a><header><small>小天的AI作坊 / 实践工具</small><h1>把手册变成行动单</h1><p>选一张，从你已经知道的那一栏写起。无需登录，不会上传；离开前请下载留存。</p></header>
+<nav aria-label="选择工作表">{sheets.map(s=><a href={'#'+s.id}>{s.title}</a>)}</nav>
+{sheets.map((s,i)=><section id={s.id}><small>工作表 0{i+1} / 03</small><h2>{s.title}</h2><p>{s.sub}</p><a href={s.href}>读对应手册 →</a><div class="fields">{s.fields.map(([name,hint])=><label>{name}<textarea data-name={name} rows="3" placeholder={hint}></textarea></label>)}</div><footer><button type="button" data-title={s.title}>下载这张工作表</button><span role="status">已填 0 / {s.fields.length}</span></footer></section>)}
+</div></BaseLayout>
+<style>.work{max-width:820px;padding-block:34px 80px}.work header{margin:30px 0}.work small{color:var(--accent);font-weight:650}.work h1,.work h2{margin:.35em 0}.work p,.work footer span{color:var(--muted);line-height:1.75}.work nav,.work footer{display:flex;flex-wrap:wrap;gap:14px;align-items:center}.work nav a{padding:8px 12px;border:1px solid var(--border);border-radius:8px}.work section{scroll-margin-top:96px;margin-top:24px;padding:clamp(16px,4vw,34px);background:var(--surface);border:1px solid var(--border);border-radius:16px}.work section>a{display:inline-block;margin-top:8px}.fields{display:grid;gap:16px;margin:24px 0}.fields label{display:grid;gap:6px;font-weight:650}.fields textarea{width:100%;box-sizing:border-box;resize:vertical;font:inherit;font-weight:400;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);padding:10px}.work button{border:0;border-radius:8px;padding:10px 14px;background:var(--text);color:var(--surface);font:inherit;cursor:pointer}</style>
+<script>
+for(const sheet of document.querySelectorAll<HTMLElement>('.work section')){
+ const fields=[...sheet.querySelectorAll<HTMLTextAreaElement>('textarea')];const status=sheet.querySelector('[role=status]')!;const button=sheet.querySelector('button')!;
+ sheet.addEventListener('input',()=>{status.textContent=`已填 ${fields.filter(f=>f.value.trim()).length} / ${fields.length}`});
+ button.addEventListener('click',()=>{const title=button.dataset.title!;const md=['# '+title,...fields.map(f=>'## '+f.dataset.name+'\n\n'+(f.value.trim()||'（待填写）'))].join('\n\n')+'\n';const url=URL.createObjectURL(new Blob([md],{type:'text/markdown;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=title+'.md';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)});
+}
+</script>
