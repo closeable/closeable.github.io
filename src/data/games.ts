@@ -13,6 +13,16 @@ export interface Game {
 //          2) 在下面数组里加一条即可
 export const games: Game[] = [
   {
+    slug: 'moondrop',
+    title: '月面弹珠台',
+    emoji: '●',
+    cover: '/play/moondrop/preview.png',
+    desc: '月兔发球，动物接板。把弹珠斜弹进狮子群，抓准时机引爆星爆；100 关里轮流挑战萤火连锁、破壳和回击，每次过关奖励 3 颗备用球。支持鼠标、键盘和触屏。',
+    tag: '街机',
+    aspect: '4 / 3',
+    date: '2026-12-14',
+  },
+  {
     slug: 'idiom-chain',
     title: '小天成语接龙',
     emoji: '🀄',
