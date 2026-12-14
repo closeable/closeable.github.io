@@ -4,6 +4,16 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 <BaseLayout title="小红书笔记封面制作器 · 小天的AI作坊" description="填写标题、副标题和署名，在浏览器里生成 3:4 竖版笔记封面。">
 <main class="container studio"><a href="/tools/">← 工具</a><h1>笔记封面制作器</h1><p>写一个标题，做一张属于你的 3:4 封面。文字只在浏览器里处理。</p>
 <div class="desk"><section aria-label="封面设置"><label>版式<select id="skin"><option value="paper">01　手记 · 米色稿纸</option><option value="night">02　夜航 · 蓝紫星光</option><option value="press">03　刊物 · 朱红题签</option></select></label><label>标题<input id="headline" maxlength="36" value="一个人做小游戏，我先改了什么？" /></label><label>副标题<input id="deck" maxlength="58" value="从一次命中卡顿，到一局流畅的试玩" /></label><label>署名<input id="by" maxlength="18" value="小天的AI作坊" /></label><button id="save" type="button">下载 PNG 封面</button><small role="status" id="notice">1080 × 1440 像素 · 无需登录</small></section><canvas width="1080" height="1440" id="poster" aria-label="竖版笔记封面实时预览"></canvas></div></main>
+<section class="container art-prompt" id="art-prompt"><h2>AI 底图提示词</h2><p>先把这段词丢给 AI 绘图工具生成底图，再用上面的排版加标题。文字不在本站生成，也不上传。</p><textarea id="art-text" rows="9" spellcheck="false" aria-label="AI 绘图提示词">画一张 3:4 竖版技术笔记封面，主题是“为什么游戏一打中敌人就卡一下”。
+画面下半部，一只像素小怪被击中，同一个轮廓像印刷错位一样短暂分成两层；
+旁边一条原本平直的帧耗时曲线，只在击中位置跳出一个尖峰。
+用奶白纸底和群青油墨，只有尖峰与命中点用橙红色。
+保留纸粒和轻微套印偏差，缩成手机缩略图时仍能看清小怪和尖峰。
+上方三分之一留空，供后期排标题。不要生成文字、坐标数字或霓虹光效。</textarea><p><button type="button" id="art-copy">复制提示词</button> <small role="status" id="art-msg">可直接粘贴到任意 AI 绘图工具</small></p></section>
+<style>.art-prompt{padding-block:24px 4px}.art-prompt textarea{display:block;width:100%;box-sizing:border-box;font:inherit;line-height:1.7;padding:12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);resize:vertical}.art-prompt button{font:inherit;padding:10px 16px;cursor:pointer;border:0;border-radius:8px;background:var(--text);color:var(--surface)}.art-prompt small{color:var(--muted)}</style>
+<script is:inline>
+(()=>{const t=document.getElementById('art-text'),b=document.getElementById('art-copy'),m=document.getElementById('art-msg');b.onclick=async()=>{try{await navigator.clipboard.writeText(t.value);m.textContent='已复制，去 AI 绘图工具粘贴吧。'}catch{t.select();document.execCommand('copy');m.textContent='已复制，去 AI 绘图工具粘贴吧。'}}})();
+</script>
 <section class="container crop" id="crop"><h2>照片裁剪台</h2><p>选择图片后可移动、缩放。圆形预览只用于检查头像边缘，导出的 PNG 仍是方形。</p><label>选择图片 <input id="crop-file" type="file" accept="image/png,image/jpeg,image/webp"/></label> <label>用途 <select id="crop-ratio"><option value="cover">3:4 封面</option><option value="avatar">1:1 头像</option></select></label><div class="crop-stage"><img id="crop-img" alt="要裁剪的图片" hidden /></div><button id="crop-export" disabled>下载裁剪 PNG</button> <span role="status" id="crop-msg"></span></section>
 <style>.crop{padding-block:24px 60px}.crop-stage{max-width:600px;margin-block:16px}.crop-stage img{display:block;max-width:100%;max-height:420px}.crop-stage img[hidden]{display:none}.crop.avatar :global(.cropper-view-box){border-radius:50%}.crop :is(button,select,input){font:inherit;max-width:100%}</style>
 <script is:inline>
