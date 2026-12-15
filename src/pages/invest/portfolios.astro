@@ -253,7 +253,7 @@ const avgText = (p: (typeof portfolios)[number], key: 'pe' | 'pb' | 'dividend' |
       <details class="fold">
         <summary>展开逐只建仓明细</summary>
         <div class="fold-body">
-          <div class="table-wrap exp-wrap">
+          <div class="table-wrap exp-wrap" tabindex="0" role="region" aria-label="逐只建仓明细，可横向滚动">
             <table>
               <thead><tr>
                 <th>标的</th><th>快照价</th><th>每手股数</th><th>买入手数</th>
@@ -290,7 +290,7 @@ const avgText = (p: (typeof portfolios)[number], key: 'pe' | 'pb' | 'dividend' |
     <section class="block" id="table">
       <h2 class="block-title">05 · 数据明细</h2>
       <p class="block-sub">全部从 12/04 午间建仓起算：建仓价、股数、投入、现金零头与 12/11 最新价。红涨绿跌，按 A 股习惯。</p>
-      <div class="table-wrap">
+      <div class="table-wrap" tabindex="0" role="region" aria-label="持仓数据明细，可横向滚动">
         <table>
           <thead><tr>
             <th>标的</th><th>组合</th><th>12.04 建仓价</th><th>12.11 最新价</th>
