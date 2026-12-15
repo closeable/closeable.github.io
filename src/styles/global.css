@@ -7,10 +7,14 @@
   --border: #e6e9f0;
   --text: #1c2233;
   --text-soft: #4b5567;
-  --muted: #8892a4;
+  --muted: #5f687a;
   --accent: #5b5bd6;
   --accent-soft: #eef0ff;
   --accent-2: #0ea5b7;
+  --on-accent: #ffffff;
+  --gold: #9a6700;
+  --warn: #92400e;
+  --ok: #065f46;
   --shadow: 0 10px 40px rgba(31, 41, 79, 0.06);
   --radius: 16px;
   --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
@@ -31,6 +35,10 @@
   --accent: #9b9bff;
   --accent-soft: #262847;
   --accent-2: #4dd0d8;
+  --on-accent: #0e111a;
+  --gold: #fbbf24;
+  --warn: #fbbf24;
+  --ok: #34d399;
   --shadow: 0 14px 46px rgba(0, 0, 0, 0.28);
   color-scheme: dark;
 }
@@ -71,7 +79,7 @@ button, input { font: inherit; }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 750; font-size: 18px; letter-spacing: -.01em; flex-shrink: 0; }
 .brand-mark {
   width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center;
-  color: white; font-size: 17px; font-weight: 800;
+  color: var(--on-accent); font-size: 17px; font-weight: 800;
   background: linear-gradient(135deg, var(--accent), var(--accent-2));
   box-shadow: 0 6px 16px rgba(91, 91, 214, .28);
 }
@@ -124,7 +132,7 @@ button, input { font: inherit; }
   font-size: 14px; font-weight: 600; transition: transform .18s, box-shadow .18s, background .18s;
 }
 .btn:hover { transform: translateY(-2px); }
-.btn-primary { color: white; background: linear-gradient(120deg, var(--accent), #7c6cf0); box-shadow: 0 10px 24px rgba(91, 91, 214, .26); }
+.btn-primary { color: var(--on-accent); background: linear-gradient(120deg, var(--accent), #7c6cf0); box-shadow: 0 10px 24px rgba(91, 91, 214, .26); }
 .btn-ghost { background: var(--surface); border: 1px solid var(--border); color: var(--text-soft); }
 .hero-stats { display: flex; gap: 34px; margin-top: 46px; }
 .stat b { display: block; font-size: 24px; letter-spacing: -.03em; }
@@ -177,7 +185,7 @@ button, input { font: inherit; }
   padding: 7px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface);
   color: var(--text-soft); font-size: 13px; cursor: pointer; transition: all .18s;
 }
-.filter-btn:hover, .filter-btn.active { color: white; background: var(--accent); border-color: var(--accent); }
+.filter-btn:hover, .filter-btn.active { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
 .search-input {
   margin-left: auto; min-width: 220px; padding: 9px 14px; border-radius: 10px;
   border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 13px; outline: none;

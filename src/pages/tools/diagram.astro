@@ -6,7 +6,7 @@ const example = `flowchart TD
   R --> S[重排候选段落]
   S --> G[生成带引用的回答]`;
 ---
-<BaseLayout title="Mermaid 流程图实验台" description="修改 RAG 流程图的 Mermaid 源码，在浏览器预览并下载 SVG。">
+<BaseLayout title="Mermaid 流程图实验台 · 小天的AI作坊" description="修改 RAG 流程图的 Mermaid 源码，在浏览器预览并下载 SVG。">
 <main class="container diagram"><a href="/tools/">← 工具箱</a><p class="kicker">作坊实验 / 图解</p><h1>Mermaid 流程图实验台</h1><p>从一张 RAG 查询流程图开始：在「混合检索」前加上权限过滤，再看数据怎样流动。</p>
 <section><h2>01 · 编辑流程</h2><label for="source">Mermaid 源码</label><textarea id="source" rows="8" maxlength="8000" spellcheck="false">{example}</textarea><p>支持 flowchart / graph 流程图。用 <code>A[节点] --> B[节点]</code> 连接两个步骤；不支持链接、配置指令或自定义样式。</p><div class="actions"><button id="render">预览流程图</button><button id="reset">恢复 RAG 示例</button></div></section>
 <section><h2>02 · 预览与导出</h2><p id="notice" role="status">点击「预览流程图」，首次使用才加载本地绘图引擎。</p><img id="chart" hidden alt="当前 Mermaid 源码生成的流程图"/><button id="save" disabled>下载 SVG</button></section><p>所有绘制均在本机完成，不上传代码。Mermaid 11.12.2 · <a href="/vendor/mermaid-11.12.2/LICENSE">MIT 许可</a></p><a href="/blog/rag-production-playbook/">读文章：RAG 工程实战 →</a></main></BaseLayout>

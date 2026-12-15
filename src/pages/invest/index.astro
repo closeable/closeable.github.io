@@ -247,7 +247,7 @@ const statusClass = (s: string) => (s === '已发布' ? 'done' : s === '写作�
   }
   .maxim-tip {
     margin: 10px 0 0 !important; font-size: 11px !important;
-    line-height: 1.7; color: var(--muted) !important; opacity: .8;
+    line-height: 1.7; color: var(--muted) !important;
   }
 
   .principles {
@@ -294,7 +294,7 @@ const statusClass = (s: string) => (s === '已发布' ? 'done' : s === '写作�
     transition: border-color .2s, transform .2s;
   }
   .handbook:hover { border-color: var(--accent); transform: translateY(-1px); }
-  .handbook.is-soon { opacity: .78; box-shadow: none; }
+  .handbook.is-soon { opacity: 1; box-shadow: none; background: var(--surface-2); }
   .handbook.is-soon:hover { border-color: var(--border); transform: none; }
   .handbook-body { min-width: 0; }
   .handbook-tag {
@@ -341,8 +341,8 @@ const statusClass = (s: string) => (s === '已发布' ? 'done' : s === '写作�
   .chapter-grid small { font-size: 12.5px; line-height: 1.65; color: var(--muted); }
 
   .badge { padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; white-space: nowrap; }
-  .badge-done { color: #10b981; background: color-mix(in srgb, #10b981 16%, transparent); }
-  .badge-doing { color: #f59e0b; background: color-mix(in srgb, #f59e0b 16%, transparent); }
+  .badge-done { color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); }
+  .badge-doing { color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent); }
   .badge-todo { color: var(--muted); background: var(--surface-2); }
 
   .topic-list { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 2px; }
@@ -391,7 +391,7 @@ const statusClass = (s: string) => (s === '已发布' ? 'done' : s === '写作�
     border-top: 1px solid var(--border);
     font-size: 13.5px; color: var(--muted); line-height: 1.8;
   }
-  .outro a { color: var(--accent); }
+  .outro a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 
   @media (max-width: 860px) {
     .handbook-list { grid-template-columns: 1fr; }

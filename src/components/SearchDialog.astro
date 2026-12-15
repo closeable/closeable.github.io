@@ -8,7 +8,7 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
         <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
       </svg>
-      <input id="search-input" type="search" placeholder="搜索文章、游戏、提示词…" autocomplete="off" aria-label="搜索站点内容" />
+      <input id="search-input" type="search" placeholder="搜索文章、游戏、提示词…" autocomplete="off" aria-label="搜索站点内容" role="combobox" aria-expanded="true" aria-controls="search-results" aria-autocomplete="list" />
       <button class="esc-btn" data-close aria-label="关闭搜索">Esc</button>
     </div>
     <div class="search-results" id="search-results" role="listbox"></div>
@@ -105,18 +105,22 @@
   let index: SearchItem[] = [];
   let selected = 0;
   let current: SearchItem[] = [];
+  let lastFocused: HTMLElement | null = null;
 
   function close() {
     if (!overlay) return;
     overlay.hidden = true;
     document.body.style.overflow = '';
+    lastFocused?.focus();
   }
 
   function open() {
     if (!overlay || !input) return;
+    lastFocused = document.activeElement as HTMLElement | null;
     overlay.hidden = false;
     document.body.style.overflow = 'hidden';
     input.value = '';
+    input.removeAttribute('aria-activedescendant');
     selected = 0;
     render('');
     input.focus();
@@ -132,7 +136,8 @@
         ).slice(0, 12);
 
     if (current.length === 0) {
-      results.innerHTML = `<div class="search-empty">没有找到匹配内容<br>换个关键词试试</div>`;
+      input?.removeAttribute('aria-activedescendant');
+      results.innerHTML = `<div class="search-empty" role="status">没有找到匹配内容<br>换个关键词试试</div>`;
       return;
     }
 
@@ -152,7 +157,7 @@
           const i = flat;
           const title = it.title.replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]!));
           const desc = it.desc.replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]!));
-          return `<div class="result-item${i === selected ? ' selected' : ''}" data-index="${i}" role="option" aria-selected="${i === selected}">
+          return `<div class="result-item${i === selected ? ' selected' : ''}" id="search-item-${i}" data-index="${i}" role="option" aria-selected="${i === selected}">
             <span class="result-icon">${typeIcons[type] ?? '·'}</span>
             <span class="result-body">
               <span class="result-title">${title}</span>
@@ -168,6 +173,7 @@
       el.addEventListener('mouseenter', () => setSelected(Number(el.dataset.index)));
       el.addEventListener('click', () => go(Number(el.dataset.index)));
     });
+    input?.setAttribute('aria-activedescendant', `search-item-${selected}`);
   }
 
   function setSelected(i: number) {
@@ -179,6 +185,7 @@
       el.setAttribute('aria-selected', String(on));
     });
     selected = i;
+    input?.setAttribute('aria-activedescendant', `search-item-${i}`);
     items[i]?.scrollIntoView({ block: 'nearest' });
   }
 
@@ -205,6 +212,15 @@
     }
     if (overlay?.hidden) return;
     if (e.key === 'Escape') { e.preventDefault(); close(); }
+    else if (e.key === 'Tab') {
+      // 弹窗打开时把 Tab 焦点锁在输入框和关闭按钮之间
+      const focusables = overlay.querySelectorAll<HTMLElement>('input, button');
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
     else if (e.key === 'ArrowDown') { e.preventDefault(); if (current.length) setSelected((selected + 1) % current.length); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); if (current.length) setSelected((selected - 1 + current.length) % current.length); }
     else if (e.key === 'Enter') { e.preventDefault(); go(selected); }

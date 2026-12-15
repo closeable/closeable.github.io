@@ -649,7 +649,7 @@ const toc = [
   }
   .toc-n {
     font-size: 10.5px; font-variant-numeric: tabular-nums;
-    opacity: .55; flex-shrink: 0;
+    flex-shrink: 0;
   }
 
   .hb-toc-mobile { display: none; }
@@ -747,8 +747,8 @@ const toc = [
     border-top: 1px solid var(--border);
     font-size: 13.5px; line-height: 1.85; color: var(--muted);
   }
-  .hb-foot a { color: var(--accent); }
-  .hb-foot-note { margin-top: 12px; font-size: 12px; opacity: .85; }
+  .hb-foot a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+  .hb-foot-note { margin-top: 12px; font-size: 12px; }
 
   @media (max-width: 1024px) {
     .hb-layout { grid-template-columns: 170px minmax(0, 1fr); gap: 36px; }

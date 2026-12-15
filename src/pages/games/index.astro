@@ -5,12 +5,12 @@ import { games } from '../../data/games';
 const sorted = [...games].sort((a, b) => b.date.localeCompare(a.date));
 ---
 
-<BaseLayout title="小游戏 · 小天的AI作坊" description="AI 制作的小游戏合集">
+<BaseLayout title="小游戏 · 小天的AI作坊" description="用 AI 做的小游戏合集：幸存者、跳一跳、贪吃蛇、五子棋等，浏览器点开即玩。">
   <section class="section">
     <div class="container">
       <div class="section-head">
         <div>
-          <h2>小游戏</h2>
+          <h1 class="game-h1">小游戏</h1>
           <p>用 AI 做的轻松一刻，点开即玩</p>
         </div>
         <span class="game-count">{games.length} 款</span>
@@ -43,6 +43,7 @@ const sorted = [...games].sort((a, b) => b.date.localeCompare(a.date));
 </BaseLayout>
 
 <style>
+  .game-h1 { margin: 0; font-size: 26px; line-height: 1.35; letter-spacing: -.015em; }
   .game-count {
     padding: 5px 12px; border-radius: 999px; font-size: 13px;
     color: var(--accent); background: var(--accent-soft); font-weight: 600;

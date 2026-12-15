@@ -11,11 +11,11 @@ interface Props {
   schema?: Record<string, unknown>;
 }
 
-const {
-  title = '小天的AI作坊 · 技术手记与 AI 小游戏',
-  description = '小天的AI作坊：记录后端架构、分布式系统与工程实践的技术手记，也收藏用 AI 做的小游戏。',
-  schema,
-} = Astro.props;
+const { title = '小天的AI作坊 · 技术手记与 AI 小游戏', description: rawDescription = '一个小而全的个人作坊：写后端架构与 AI 工程手记，做开源工具、小游戏和独立产品实验。', schema } = Astro.props;
+// 过短的 description 补一条站点后缀，避免搜索结果里摘要信息量不足
+const description = rawDescription.length < 70
+  ? `${rawDescription} 小天的AI作坊，记录后端架构、AI 工程实践与独立开发实验。`
+  : rawDescription;
 
 const site = Astro.site ?? new URL('https://closeable.github.io');
 const canonical = new URL(Astro.url.pathname, site).href;
@@ -88,7 +88,17 @@ const toLd = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
     <script is:inline>
       var _hmt = _hmt || [];
     </script>
-    <script is:inline async src="https://hm.baidu.com/hm.js?ec05cedf35d52e533293a32606b30594"></script>
+    <script is:inline>
+      // 统计脚本延迟到页面加载后注入；自动化/爬虫环境不加载，避免污染数据与制造控制台报错
+      if (!navigator.webdriver) {
+        window.addEventListener('load', function () {
+          var s = document.createElement('script');
+          s.async = true;
+          s.src = 'https://hm.baidu.com/hm.js?ec05cedf35d52e533293a32606b30594';
+          document.head.appendChild(s);
+        }, { once: true });
+      }
+    </script>
 
     <!-- Google Search Console 验证（纯 meta，不加载任何资源，大陆用户无感） -->
     <meta name="google-site-verification" content="OohgUhfIgKxZtNT8OYCITSqAnukcHnm2Q8sj80MeNoA" />
