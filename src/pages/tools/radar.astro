@@ -1,0 +1,124 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const entries = [
+  {
+    tag: '看板',
+    title: '海外商机雷达',
+    desc: '16 条商机线索，覆盖接单机会、电商选品、内容选题、汇率与政策四类，支持状态标注与优先级排序。',
+    href: 'https://www.workbuddy.cn/space/d/69n2gcQOlFvLLlRJJ9kPZy',
+    go: '打开看板',
+  },
+  {
+    tag: '监控',
+    title: 'Fiverr 竞品情报',
+    desc: '每日 09:00 自动抓取 Java / Spring Boot 方向的竞品 gig，看同行如何定价、如何写标题。',
+    href: 'https://www.workbuddy.cn/space/d/mUTLCTsbUJqgffsZdcj5Cp',
+    go: '打开情报页',
+  },
+  {
+    tag: '多智能体',
+    title: '商机雷达 Agent',
+    desc: '输入一个目标，MiniMax 规划器拆解成 4–6 条任务，DeepSeek 执行器逐条产出落地方案。',
+    href: 'https://opportunity-radar-29450.app.workbuddy.host/agent.html?sharecode=P3TZHGRBW3',
+    go: '开始编排',
+  },
+  {
+    tag: '数据',
+    title: '商机线索原始数据表',
+    desc: '底层数据源，支持按类别、状态、优先级筛选，随时增删改商机线索。',
+    href: 'https://www.workbuddy.cn/space/d/xFaU1FfTr8TqVs6HcAYMKC',
+    go: '查看数据表',
+  },
+];
+---
+
+<BaseLayout
+  title="商机雷达 · 小天的AI作坊"
+  description="海外商机情报站：商机线索看板、Fiverr 竞品每日监控，以及由 MiniMax 规划、DeepSeek 执行的多智能体任务编排工作台。"
+>
+  <main class="container radar">
+    <a class="back" href="/tools/">← 工具箱</a>
+    <p class="kicker">作坊实验 / 商机</p>
+    <h1>商机雷达</h1>
+    <p class="lead">
+      面向海外变现的商机情报站：人工维护的商机线索、每日自动抓取的 Fiverr 竞品数据，
+      以及由 MiniMax 规划、DeepSeek 执行的多智能体任务编排。
+    </p>
+
+    <section class="primary-card" aria-labelledby="workbench-heading">
+      <h2 id="workbench-heading">打开工作台</h2>
+      <p>统一入口，包含「抓取源 / 抓取结果 / 运行日志 / Agent」四个模块。需要 WorkBuddy 账号登录，数据存放在云端，不会在本站公开。</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="https://opportunity-radar-29450.app.workbuddy.host/?sharecode=P3TZHGRBW3" target="_blank" rel="noopener">
+          进入商机雷达工作台 <span aria-hidden="true">↗</span>
+        </a>
+        <a class="btn btn-ghost" href="https://opportunity-radar-29450.app.workbuddy.host/agent.html?sharecode=P3TZHGRBW3" target="_blank" rel="noopener">
+          直接打开 Agent <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="grid" aria-label="相关入口">
+      {entries.map((e) => (
+        <a class="card" href={e.href} target="_blank" rel="noopener">
+          <span class="tag">{e.tag}</span>
+          <h3>{e.title}</h3>
+          <p>{e.desc}</p>
+          <span class="go">{e.go} <span aria-hidden="true">↗</span></span>
+        </a>
+      ))}
+    </section>
+
+    <p class="note">
+      <strong>说明：</strong>此处只做入口展示，不存放任何业务数据。工作台依赖 WorkBuddy 云服务（登录、云数据库、模型调用），
+      因此运行在云服务域名下；如需在博客域名下完整运行，需要额外的后端与登录回调配置。
+    </p>
+  </main>
+</BaseLayout>
+
+<style>
+  .radar { max-width: 900px; padding-block: 40px 72px; }
+  .back { display: inline-block; margin-bottom: 18px; color: var(--muted); font-size: 14px; }
+  .back:hover { color: var(--accent); }
+  .kicker { margin: 0 0 6px; color: var(--accent); font-size: 13px; font-weight: 650; letter-spacing: .04em; }
+  .radar h1 { margin: 0 0 12px; font-size: clamp(28px, 4vw, 38px); letter-spacing: -.03em; }
+  .lead { margin: 0 0 28px; color: var(--text-soft); font-size: 17px; line-height: 1.75; max-width: 680px; }
+  .primary-card {
+    display: flex; flex-direction: column; gap: 12px;
+    padding: clamp(20px, 3vw, 28px);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 12%, var(--surface)), var(--surface));
+    box-shadow: var(--shadow); margin-bottom: 22px;
+  }
+  .primary-card h2 { margin: 0; font-size: 21px; letter-spacing: -.02em; }
+  .primary-card p { margin: 0; color: var(--text-soft); font-size: 15px; line-height: 1.75; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .card {
+    display: flex; flex-direction: column; gap: 8px;
+    padding: 22px; border: 1px solid var(--border); border-radius: var(--radius);
+    background: var(--surface); color: inherit; text-decoration: none;
+    transition: transform .18s ease, border-color .18s, box-shadow .18s;
+  }
+  .card:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+    box-shadow: var(--shadow);
+  }
+  .tag { color: var(--accent-2); font-size: 12px; font-weight: 650; letter-spacing: .04em; }
+  .card h3 { margin: 0; font-size: 17px; letter-spacing: -.01em; }
+  .card p { margin: 0; color: var(--text-soft); font-size: 14px; line-height: 1.7; flex: 1; }
+  .go { margin-top: 4px; color: var(--accent); font-size: 13px; font-weight: 650; }
+  .note {
+    margin-top: 26px; padding: 16px 18px;
+    border: 1px dashed var(--border); border-radius: 12px;
+    background: var(--surface-2, var(--surface));
+    color: var(--text-soft); font-size: 14px; line-height: 1.75;
+  }
+  .note strong { color: var(--text); }
+  @media (max-width: 640px) {
+    .grid { grid-template-columns: 1fr; }
+    .radar { padding-block: 28px 56px; }
+  }
+</style>
